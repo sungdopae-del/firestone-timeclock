@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Time Clock Admin</title>
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="a-wrap">
+  <h1 style="margin:6px 0">Time Clock — Owner Admin</h1>
+
+  <section id="login" class="card hidden" style="max-width:420px">
+    <p><input id="email" type="email" placeholder="Email" style="width:100%" autocomplete="username"></p>
+    <p><input id="password" type="password" placeholder="Password" style="width:100%" autocomplete="current-password"></p>
+    <p class="bad" id="loginErr"></p>
+    <button class="primary" id="loginBtn">Sign in</button>
+  </section>
+
+  <div id="app" class="hidden">
+    <div class="row" style="justify-content:space-between">
+      <nav class="a-nav" id="nav">
+        <button data-t="tSheet" class="on">Timesheet</button>
+        <button data-t="tEmp">Employees</button>
+        <button data-t="tExport">Export</button>
+        <button data-t="tSettings">Settings &amp; log</button>
+      </nav>
+      <div><span class="muted" id="who"></span> <button id="logout">Sign out</button></div>
+    </div>
+
+    <!-- Timesheet -->
+    <section id="tSheet">
+      <div class="card row">
+        <label>Week of (Sun) <input type="date" id="wk"></label>
+        <button id="wkPrev">◀</button><button id="wkNext">▶</button>
+        <label>Employee <select id="wkEmp"><option value="">All</option></select></label>
+        <button id="wkLoad" class="primary">Load</button>
+        <button id="addPunchBtn">+ Add missing punch</button>
+      </div>
+      <p class="muted" style="font-size:14px">Hours, overtime and meal flags are estimates to help you review. Daily OT shown (over 8 h = 1.5x, over 12 h = 2x). Weekly over-40 and 7th-day rules, and any meal/rest premiums, are calculated by the accountant. Times are never rounded.</p>
+      <div id="rejects"></div>
+      <div id="sheet"></div>
+    </section>
+
+    <!-- Employees -->
+    <section id="tEmp" class="hidden">
+      <div class="card"><button class="primary" id="empAdd">+ Add employee</button>
+        <span class="muted"> Only a name and a 4–6 digit PIN are needed to start. Other details and documents can be added later.</span></div>
+      <div class="card"><table id="empTable"></table></div>
+      <div class="card hidden" id="docsCard">
+        <h3 id="docsTitle" style="margin-top:0"></h3>
+        <div class="row">
+          <select id="docType"></select>
+          <input type="date" id="docSigned" title="Date signed">
+          <input type="file" id="docFile" accept="application/pdf,image/*">
+          <input id="docNote" placeholder="Note (optional)">
+          <button class="primary" id="docUpload">Upload</button>
+        </div>
+        <p class="muted" style="font-size:13px">Files are private (owner only), cannot be overwritten or deleted, and get a SHA-256 fingerprint. Upload a newer version to replace one. Keep the paper originals of I-9s; I-9 files are stored in their own folder so they can be produced separately from the personnel file.</p>
+        <table id="docsTable"></table>
+      </div>
+    </section>
+
+    <!-- Export -->
+    <section id="tExport" class="hidden">
+      <div class="card">
+        <h3 style="margin-top:0">Download for the accountant</h3>
+        <div class="row">
+          <label>From <input type="date" id="exFrom"></label>
+          <label>To <input type="date" id="exTo"></label>
+          <button class="primary" id="exDaily">Daily summary CSV</button>
+          <button id="exRaw">All punches CSV</button>
+        </div>
+        <p class="muted" style="font-size:14px">Daily summary = one row per person per day (first in, last out, meal minutes, hours, flags). All punches = every punch, including voided ones and every correction reason (the audit record).</p>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">Automatic weekly copies</h3>
+        <p class="muted" style="font-size:14px">Saved every Monday about 1 AM for the previous Sunday–Saturday. Download them now and then to your computer or Google Drive.</p>
+        <table id="weeklyTable"></table>
+      </div>
+    </section>
+
+    <!-- Settings -->
+    <section id="tSettings" class="hidden">
+      <div class="card">
+        <h3 style="margin-top:0">Kiosk key</h3>
+        <p class="muted" style="font-size:14px">A password the iPad uses to talk to the database. Set it here, then type the same key once on each iPad. Changing it signs out every iPad.</p>
+        <div class="row"><input id="kKey" type="password" placeholder="New kiosk key (8+ characters)"><button class="primary" id="kSave">Save</button></div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">Recent wrong PIN attempts</h3>
+        <table id="pinTable"></table>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">Change log (employees &amp; settings)</h3>
+        <table id="auditTable"></table>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- dialogs -->
+<dialog id="dEmp">
+  <h3 id="dEmpTitle" style="margin-top:0"></h3>
+  <label>Name shown on iPad *</label><input id="fName">
+  <label id="fPinLabel">PIN (4–6 digits) *</label><input id="fPin" inputmode="numeric" maxlength="6">
+  <label>Legal name (as on I-9 / W-4)</label><input id="fLegal">
+  <label>Position</label><input id="fPos" placeholder="Receptionist, Veterinary Assistant, RVT…">
+  <label>Pay type</label><select id="fPay"><option value="">—</option><option value="hourly">Hourly (non-exempt)</option><option value="salary_exempt">Salary (exempt)</option></select>
+  <label>Hire date with VZ</label><input id="fHired" type="date">
+  <div id="fEditOnly"><label>Notes</label><textarea id="fNotes" rows="2"></textarea>
+  <label><input type="checkbox" id="fActive" style="width:auto"> Active (shows on iPad)</label></div>
+  <p class="bad" id="fErr"></p>
+  <div class="row"><button class="primary" id="fSave">Save</button><button id="fCancel">Cancel</button></div>
+</dialog>
+
+<dialog id="dFix">
+  <h3 id="dFixTitle" style="margin-top:0"></h3>
+  <div id="xEmpRow"><label>Employee</label><select id="xEmp"></select>
+  <label>Punch type</label><select id="xKind"><option value="in">Clock In</option><option value="meal_start">Start Meal</option><option value="meal_end">End Meal</option><option value="out">Clock Out</option></select></div>
+  <div id="xTimeRow"><label>Correct date and time (Pacific)</label>
+  <div class="row"><input type="date" id="xDate"><input type="time" id="xTime"></div></div>
+  <label>Reason (required, kept forever) *</label><textarea id="xReason" rows="2" placeholder="e.g. Forgot to clock out; employee confirmed left at 6:05 PM"></textarea>
+  <p class="muted" style="font-size:13px">Tip: have the employee confirm the change (initials on a paper log, or a text) and mention it in the reason.</p>
+  <p class="bad" id="xErr"></p>
+  <div class="row"><button class="primary" id="xSave">Save</button><button id="xCancel">Cancel</button></div>
+</dialog>
+
+<script src="config.js"></script>
+<script src="calc.js"></script>
+<script src="vendor/supabase.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

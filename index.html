@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Time Clock">
+<meta name="robots" content="noindex,nofollow">
+<title>Staff Time Clock</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="k-top">
+  <div>
+    <div class="k-clock" id="clock">--:--</div>
+    <div class="k-date" id="today"></div>
+  </div>
+  <div style="text-align:right">
+    <div id="clinic" style="font-weight:600"></div>
+    <span class="k-net" id="net">Online</span>
+  </div>
+</header>
+
+<main class="k-main">
+  <div class="k-queue hidden" id="queueNote"></div>
+
+  <!-- First-time setup on this iPad -->
+  <section id="vSetup" class="k-panel hidden">
+    <h2>Set up this iPad</h2>
+    <p class="muted">Owner only. Enter the kiosk key you set on the admin page.</p>
+    <p><input id="setupKey" type="password" placeholder="Kiosk key" autocomplete="off" style="width:100%"></p>
+    <p><input id="setupDevice" placeholder="iPad name (e.g. Front desk)" style="width:100%"></p>
+    <p class="bad" id="setupErr"></p>
+    <button class="primary" id="setupBtn">Save</button>
+  </section>
+
+  <!-- Name list -->
+  <section id="vNames" class="hidden">
+    <p class="muted" style="margin-top:0">Tap your name · Toque su nombre</p>
+    <div class="k-grid" id="names"></div>
+  </section>
+
+  <!-- Choose action -->
+  <section id="vAction" class="k-panel hidden">
+    <h2 id="actName"></h2>
+    <div class="muted" id="actStatus"></div>
+    <div class="k-actions" id="actions"></div>
+    <button id="actCancel">Cancel · Cancelar</button>
+  </section>
+
+  <!-- PIN -->
+  <section id="vPin" class="k-panel hidden">
+    <h2 id="pinTitle"></h2>
+    <div class="muted">Enter your PIN · Ingrese su PIN</div>
+    <div class="k-pin" id="pinDots"></div>
+    <div class="bad" id="pinErr" style="min-height:24px"></div>
+    <div class="k-pad" id="pad"></div>
+    <p><button id="pinCancel">Cancel · Cancelar</button></p>
+  </section>
+
+  <!-- Result -->
+  <section id="vDone" class="k-panel hidden">
+    <div class="k-done" id="doneMsg"></div>
+    <div class="muted" id="doneSub"></div>
+  </section>
+</main>
+
+<footer class="k-foot">
+  <span id="device"></span>
+  <span>Times are recorded to the minute, no rounding. Problems? Tell the owner. · ¿Problemas? Avise al dueño.</span>
+</footer>
+
+<script src="config.js"></script>
+<script src="calc.js"></script>
+<script src="kiosk.js"></script>
+</body>
+</html>

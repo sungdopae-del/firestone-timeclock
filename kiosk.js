@@ -1,0 +1,272 @@
+/* Firestone Time Clock — kiosk (iPad) */
+(function () {
+  const CFG = window.TC_CONFIG;
+  const TC = window.TC;
+  const $ = id => document.getElementById(id);
+  const LS = {
+    get(k, d) { try { const v = localStorage.getItem('tc.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem('tc.' + k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+  };
+
+  const LABEL = {
+    in:         ['Clock In', 'Entrada'],
+    meal_start: ['Start Meal', 'Inicio de comida'],
+    meal_end:   ['End Meal', 'Fin de comida'],
+    out:        ['Clock Out', 'Salida']
+  };
+  const DONE = {
+    in: ['Clocked in', 'Entrada registrada'],
+    meal_start: ['Meal started', 'Comida iniciada'],
+    meal_end: ['Meal ended', 'Comida terminada'],
+    out: ['Clocked out', 'Salida registrada']
+  };
+  const ERR = {
+    WRONG_PIN: 'Wrong PIN · PIN incorrecto',
+    LOCKED: 'Too many wrong PINs. Wait 15 minutes or tell the owner. · Demasiados intentos. Espere 15 minutos o avise al dueño.',
+    WRONG_ORDER: 'That step does not match your last punch. · Ese paso no coincide con su último registro.',
+    EMPLOYEE_NOT_FOUND: 'Name not active. Tell the owner. · Nombre no activo. Avise al dueño.',
+    KIOSK_KEY_INVALID: 'This iPad is not set up. Tell the owner. · Este iPad no está configurado.'
+  };
+
+  let kioskKey = LS.get('kioskKey', null);
+  let deviceLabel = LS.get('device', 'iPad');
+  let employees = LS.get('employees', []);  // cached for offline use
+  let online = navigator.onLine;
+  let sel = null;       // { emp, kind }
+  let pin = '';
+  let idleTimer = null;
+
+  /* ---------- server calls (plain fetch to Supabase RPC) ---------- */
+  async function rpc(fn, args) {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 8000);
+    try {
+      const r = await fetch(`${CFG.SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+        method: 'POST', signal: ctl.signal,
+        headers: { 'Content-Type': 'application/json', apikey: CFG.SUPABASE_ANON_KEY,
+                   Authorization: 'Bearer ' + CFG.SUPABASE_ANON_KEY },
+        body: JSON.stringify(args)
+      });
+      const body = await r.json().catch(() => null);
+      if (!r.ok) {
+        const msg = (body && (body.message || body.hint)) || ('HTTP ' + r.status);
+        const e = new Error(msg); e.server = true; throw e;
+      }
+      return body;
+    } finally { clearTimeout(t); }
+  }
+  function setOnline(v) {
+    online = v;
+    $('net').textContent = v ? 'Online' : 'Offline · Sin internet';
+    $('net').classList.toggle('off', !v);
+  }
+
+  /* ---------- offline queue ---------- */
+  function queue() { return LS.get('queue', []); }
+  function saveQueue(q) { LS.set('queue', q); renderQueueNote(); }
+  function rejected() { return LS.get('rejected', []); }
+  function renderQueueNote() {
+    const q = queue().length, r = rejected().length;
+    const n = $('queueNote');
+    const msgs = [];
+    if (q) msgs.push(`${q} punch(es) saved on this iPad, waiting for internet. · ${q} registro(s) guardado(s), esperando internet.`);
+    if (r) msgs.push(`${r} offline punch(es) were refused by the server (e.g. wrong PIN). Owner: check the admin page. · Avise al dueño.`);
+    n.textContent = msgs.join('  ');
+    n.classList.toggle('hidden', !msgs.length);
+  }
+  let syncing = false;
+  async function syncQueue() {
+    if (syncing) return; syncing = true;
+    try {
+      let q = queue();
+      while (q.length) {
+        const item = q[0];
+        let res;
+        try {
+          res = await rpc('kiosk_punch', {
+            p_kiosk_key: kioskKey, p_employee_id: item.employee_id, p_pin: item.pin,
+            p_kind: item.kind, p_client_id: item.client_id, p_client_time: item.client_time,
+            p_device: deviceLabel, p_queued: true
+          });
+          setOnline(true);
+        } catch (e) {
+          if (e.server) { res = { ok: false, error: e.message }; } else { setOnline(false); break; }
+        }
+        if (!res.ok) {
+          const r = rejected();
+          r.push({ name: item.name, kind: item.kind, client_time: item.client_time, error: res.error, at: new Date().toISOString() });
+          LS.set('rejected', r);
+        }
+        q = queue().filter(x => x.client_id !== item.client_id);
+        saveQueue(q);
+      }
+    } finally { syncing = false; }
+  }
+
+  /* ---------- views ---------- */
+  function show(id) {
+    for (const v of ['vSetup', 'vNames', 'vAction', 'vPin', 'vDone']) $(v).classList.toggle('hidden', v !== id);
+    clearTimeout(idleTimer);
+    if (id === 'vAction' || id === 'vPin') idleTimer = setTimeout(home, 30000);
+  }
+  function statusOf(emp) {
+    if (!emp.last_kind || emp.last_kind === 'out') return 'out';
+    // An open shift older than 16 h counts as a forgotten clock-out (same rule as server)
+    if (emp.last_at && Date.now() - new Date(emp.last_at) > 16 * 3600e3) return 'out';
+    return emp.last_kind === 'meal_start' ? 'meal' : 'in';
+  }
+  function allowed(emp) {
+    if (!online) return ['in', 'meal_start', 'meal_end', 'out'];
+    const s = statusOf(emp);
+    return s === 'out' ? ['in'] : s === 'meal' ? ['meal_end'] : ['meal_start', 'out'];
+  }
+  function badge(emp) {
+    if (!online) return '<span class="k-badge">—</span>';
+    const s = statusOf(emp);
+    const since = emp.last_at ? ' ' + TC.laTime12(emp.last_at) : '';
+    if (s === 'in') return `<span class="k-badge in">Working · Trabajando${since}</span>`;
+    if (s === 'meal') return `<span class="k-badge meal">On meal · En comida${since}</span>`;
+    return '<span class="k-badge">Out · Fuera</span>';
+  }
+  function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+  function renderNames() {
+    const g = $('names');
+    if (!employees.length) { g.innerHTML = '<p class="muted">No staff yet. The owner adds names on the admin page.</p>'; return; }
+    g.innerHTML = employees.map((e, i) =>
+      `<button class="k-name" data-i="${i}">${esc(e.display_name)}${badge(e)}</button>`).join('');
+    g.querySelectorAll('button').forEach(b => b.onclick = () => pickEmp(employees[+b.dataset.i]));
+  }
+  async function refreshEmployees() {
+    if (!kioskKey) return;
+    try {
+      const list = await rpc('kiosk_employees', { p_kiosk_key: kioskKey });
+      employees = list; LS.set('employees', list); setOnline(true);
+    } catch (e) {
+      if (e.server && /KIOSK_KEY_INVALID/.test(e.message)) { kioskKey = null; LS.set('kioskKey', null); show('vSetup'); return; }
+      if (!e.server) setOnline(false);
+    }
+    if (!$('vNames').classList.contains('hidden')) renderNames();
+  }
+  function home() { sel = null; pin = ''; show('vNames'); renderNames(); }
+
+  function pickEmp(emp) {
+    sel = { emp };
+    $('actName').textContent = emp.display_name;
+    const s = statusOf(emp);
+    $('actStatus').innerHTML = online ? badge(emp)
+      : 'Offline: choose carefully. Your punch is saved on this iPad and sent later. · Sin internet: se enviará después.';
+    const ok = allowed(emp);
+    $('actions').innerHTML = ['in', 'meal_start', 'meal_end', 'out'].map(k =>
+      `<button class="k-act ${k}" data-k="${k}" ${ok.includes(k) ? '' : 'disabled'}>${LABEL[k][0]}<small>${LABEL[k][1]}</small></button>`).join('');
+    $('actions').querySelectorAll('button').forEach(b => b.onclick = () => pickKind(b.dataset.k));
+    show('vAction');
+  }
+  function pickKind(kind) {
+    sel.kind = kind; pin = '';
+    $('pinTitle').textContent = `${sel.emp.display_name} — ${LABEL[kind][0]} · ${LABEL[kind][1]}`;
+    $('pinErr').textContent = '';
+    renderPin(); show('vPin');
+  }
+  function renderPin() { $('pinDots').textContent = '•'.repeat(pin.length) || ' '; }
+  function buildPad() {
+    const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', 'OK'];
+    $('pad').innerHTML = keys.map(k => `<button data-k="${k}" ${k === 'OK' ? 'class="primary"' : ''}>${k}</button>`).join('');
+    $('pad').querySelectorAll('button').forEach(b => b.onclick = () => {
+      clearTimeout(idleTimer); idleTimer = setTimeout(home, 30000);
+      const k = b.dataset.k;
+      if (k === '⌫') pin = pin.slice(0, -1);
+      else if (k === 'OK') return submit();
+      else if (pin.length < 6) pin += k;
+      renderPin();
+    });
+  }
+
+  let submitting = false;
+  async function submit() {
+    if (submitting || pin.length < 4) return;
+    submitting = true;
+    const item = {
+      client_id: (crypto.randomUUID ? crypto.randomUUID() : uuid4()),
+      employee_id: sel.emp.id, name: sel.emp.display_name, pin, kind: sel.kind,
+      client_time: new Date().toISOString()
+    };
+    try {
+      let res;
+      try {
+        res = await rpc('kiosk_punch', {
+          p_kiosk_key: kioskKey, p_employee_id: item.employee_id, p_pin: item.pin,
+          p_kind: item.kind, p_client_id: item.client_id, p_client_time: item.client_time, p_device: deviceLabel
+        });
+        setOnline(true);
+      } catch (e) {
+        if (e.server) { $('pinErr').textContent = 'Server error: ' + e.message; return; }
+        // No internet: keep it on the iPad
+        setOnline(false);
+        const q = queue(); q.push(item); saveQueue(q);
+        done(item.kind, item.client_time, true);
+        return;
+      }
+      if (!res.ok) {
+        pin = ''; renderPin();
+        let m = ERR[res.error] || res.error;
+        if (res.error === 'WRONG_PIN' && res.tries_left != null) m += ` (${res.tries_left} left)`;
+        $('pinErr').textContent = m;
+        if (res.error === 'WRONG_ORDER') { refreshEmployees(); setTimeout(home, 3500); }
+        return;
+      }
+      // update local status right away
+      sel.emp.last_kind = item.kind; sel.emp.last_at = res.punched_at;
+      LS.set('employees', employees);
+      done(item.kind, res.punched_at, false);
+      refreshEmployees();
+    } finally { submitting = false; }
+  }
+  function done(kind, at, offline) {
+    $('doneMsg').innerHTML = `${esc(sel.emp.display_name)}<br>${DONE[kind][0]} · ${DONE[kind][1]}<br>${TC.laTime12(at)}`;
+    $('doneSub').textContent = offline ? 'Saved on this iPad (no internet). It will be sent automatically. · Guardado en el iPad, se enviará automáticamente.' : '';
+    $('doneMsg').className = 'k-done ' + (offline ? 'warn' : 'ok');
+    show('vDone');
+    setTimeout(home, offline ? 5000 : 3000);
+  }
+  function uuid4() {
+    const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = b[6] & 15 | 64; b[8] = b[8] & 63 | 128;
+    const h = [...b].map(x => x.toString(16).padStart(2, '0')).join('');
+    return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+  }
+
+  /* ---------- setup ---------- */
+  $('setupBtn').onclick = async () => {
+    const k = $('setupKey').value.trim(), d = $('setupDevice').value.trim() || 'iPad';
+    $('setupErr').textContent = '';
+    try {
+      const list = await rpc('kiosk_employees', { p_kiosk_key: k });
+      kioskKey = k; deviceLabel = d; employees = list;
+      if (!LS.set('kioskKey', k)) { $('setupErr').textContent = 'This browser cannot save settings (private mode?).'; return; }
+      LS.set('device', d); LS.set('employees', list);
+      $('device').textContent = d; home();
+    } catch (e) {
+      $('setupErr').textContent = e.server ? 'Wrong kiosk key.' : 'No internet connection.';
+    }
+  };
+  $('actCancel').onclick = home;
+  $('pinCancel').onclick = home;
+
+  /* ---------- clock + start ---------- */
+  function tick() {
+    const n = new Date();
+    $('clock').textContent = n.toLocaleTimeString('en-US', { timeZone: TC.TZ, hour: 'numeric', minute: '2-digit' });
+    $('today').textContent = n.toLocaleDateString('en-US', { timeZone: TC.TZ, weekday: 'long', month: 'long', day: 'numeric' });
+  }
+  $('clinic').textContent = CFG.CLINIC_NAME || '';
+  $('device').textContent = deviceLabel;
+  buildPad(); tick(); setInterval(tick, 1000);
+  window.addEventListener('online', () => { setOnline(true); syncQueue(); refreshEmployees(); });
+  window.addEventListener('offline', () => setOnline(false));
+  setOnline(online);
+  renderQueueNote();
+  if (!kioskKey) show('vSetup'); else { home(); refreshEmployees(); syncQueue(); }
+  setInterval(() => { syncQueue(); refreshEmployees(); }, 30000);
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+})();

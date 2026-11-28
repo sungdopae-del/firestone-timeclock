@@ -1,0 +1,53 @@
+:root{--bg:#f6f7f9;--card:#fff;--ink:#16202a;--mute:#5b6773;--line:#dde2e8;--acc:#0b6bcb;--ok:#14833b;--warn:#b25e00;--bad:#c0262d;--meal:#7a4cc2}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,system-ui,Segoe UI,Roboto,sans-serif}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:10px 16px}
+button.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+button:disabled{opacity:.35;cursor:default}
+input,select,textarea{font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);max-width:100%}
+.hidden{display:none!important}
+.muted{color:var(--mute)}
+.bad{color:var(--bad)} .ok{color:var(--ok)} .warn{color:var(--warn)}
+/* ---------- kiosk ---------- */
+.k-top{display:flex;justify-content:space-between;align-items:center;padding:18px 24px;background:var(--card);border-bottom:1px solid var(--line)}
+.k-clock{font-size:44px;font-weight:700;font-variant-numeric:tabular-nums}
+.k-date{color:var(--mute)}
+.k-net{font-size:14px;padding:4px 10px;border-radius:99px;background:#e8f5ec;color:var(--ok)}
+.k-net.off{background:#fdecec;color:var(--bad)}
+.k-main{padding:20px 24px;max-width:1100px;margin:0 auto}
+.k-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.k-name{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:20px;font-size:22px;font-weight:600;text-align:left;min-height:96px}
+.k-badge{font-size:14px;font-weight:500;padding:2px 10px;border-radius:99px;background:#eef1f4;color:var(--mute)}
+.k-badge.in{background:#e8f5ec;color:var(--ok)} .k-badge.meal{background:#f1ebfa;color:var(--meal)}
+.k-panel{max-width:620px;margin:10px auto;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px;text-align:center}
+.k-panel h2{margin:0 0 6px;font-size:30px}
+.k-actions{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:20px 0}
+.k-act{padding:26px 10px;font-size:22px;font-weight:700;border-radius:16px}
+.k-act small{display:block;font-weight:500;font-size:16px;opacity:.85}
+.k-act.in{background:var(--ok);border-color:var(--ok);color:#fff}
+.k-act.out{background:var(--bad);border-color:var(--bad);color:#fff}
+.k-act.meal_start,.k-act.meal_end{background:var(--meal);border-color:var(--meal);color:#fff}
+.k-pin{font-size:40px;letter-spacing:14px;height:56px;margin:8px 0 14px;font-variant-numeric:tabular-nums}
+.k-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:360px;margin:0 auto}
+.k-pad button{font-size:30px;padding:18px 0;border-radius:16px}
+.k-done{font-size:30px;font-weight:700;margin:10px 0}
+.k-foot{display:flex;justify-content:space-between;padding:10px 24px;color:var(--mute);font-size:14px}
+.k-queue{background:#fff6e5;color:var(--warn);border:1px solid #f3d9a6;border-radius:12px;padding:8px 14px;margin-bottom:14px}
+/* ---------- admin ---------- */
+.a-wrap{max-width:1200px;margin:0 auto;padding:16px}
+.a-nav{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 16px}
+.a-nav button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.flag{color:var(--warn);font-size:13px}
+.tag{font-size:12px;padding:1px 7px;border-radius:99px;background:#eef1f4;color:var(--mute)}
+.tag.void{background:#fdecec;color:var(--bad);text-decoration:line-through}
+.tag.fix{background:#fff6e5;color:var(--warn)}
+dialog{border:1px solid var(--line);border-radius:14px;max-width:520px;width:calc(100% - 32px)}
+dialog label{display:block;margin:10px 0 4px;font-size:14px;color:var(--mute)}
+dialog input,dialog select,dialog textarea{width:100%}
+@media (max-width:600px){.k-actions{grid-template-columns:1fr}.k-clock{font-size:32px}}
