@@ -1,8 +1,8 @@
 // Caches the app files so the kiosk opens even without internet.
 // Bump VERSION whenever app files change.
-const VERSION = 'tc-v3';
+const VERSION = 'tc-v4';
 const FILES = ['./', 'index.html', 'kiosk.js', 'calc.js', 'config.js', 'style.css',
-               'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+               'manifest.webmanifest', 'docs.html', 'docs.js', 'esign-render.js', 'esign.css', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });
