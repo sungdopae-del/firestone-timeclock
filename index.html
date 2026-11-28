@@ -66,6 +66,28 @@
     <p><button id="pinCancel">Cancel · Cancelar</button></p>
   </section>
 
+  <!-- Review & sign hours (before payroll) -->
+  <section id="vReview" class="k-panel k-review hidden">
+    <h2>Review your hours <span class="k-es">· Revise sus horas</span></h2>
+    <div class="muted" id="rvPeriod"></div>
+    <div class="k-rv-table"><table id="rvTable"></table></div>
+    <p class="k-rv-note">Please check your hours before payroll. Signing is optional: your pay and your rights do not depend on it. If something is wrong, tell us below.<br><span>Revise sus horas antes del pago. Firmar es opcional: su pago y sus derechos no dependen de esto. Si hay un error, díganos abajo.</span></p>
+    <div class="k-rv-choice">
+      <button id="rvAgree" class="k-rv-opt agree">✓ Correct · Correcto</button>
+      <button id="rvDisagree" class="k-rv-opt disagree">✗ Something is wrong · Hay un error</button>
+    </div>
+    <textarea id="rvComment" class="hidden" rows="2" placeholder="What is wrong? (e.g. I left at 6:30 on Tuesday) · ¿Qué está mal?"></textarea>
+    <div class="k-sig-wrap">
+      <div class="k-sig-label"><span>Sign here with your finger · Firme aquí con su dedo</span><button id="rvClear" class="k-link">Clear · Borrar</button></div>
+      <canvas id="rvSig"></canvas>
+    </div>
+    <div class="bad" id="rvErr" style="min-height:22px"></div>
+    <div class="k-rv-actions">
+      <button id="rvLater">Later · Después</button>
+      <button id="rvSend" class="primary">Sign &amp; send · Firmar y enviar</button>
+    </div>
+  </section>
+
   <!-- Result -->
   <section id="vDone" class="k-panel hidden">
     <div class="k-done" id="doneMsg"></div>

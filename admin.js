@@ -36,6 +36,7 @@
     await loadEmployees();
     $('wk').value = TC.weekStart(todayLA());
     $('exFrom').value = TC.weekStart(todayLA()); $('exTo').value = todayLA();
+    $('rvFrom').value = TC.addDays(TC.weekStart(todayLA()), -7); $('rvTo').value = TC.addDays(TC.weekStart(todayLA()), -1);
     loadSheet();
   }
   $('loginBtn').onclick = async () => {
@@ -50,9 +51,10 @@
   /* ---------- tabs ---------- */
   $('nav').querySelectorAll('button').forEach(b => b.onclick = () => {
     $('nav').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
-    for (const t of ['tSheet', 'tEmp', 'tExport', 'tSettings']) $(t).classList.toggle('hidden', t !== b.dataset.t);
+    for (const t of ['tSheet', 'tEmp', 'tReview', 'tExport', 'tSettings']) $(t).classList.toggle('hidden', t !== b.dataset.t);
     if (b.dataset.t === 'tEmp') renderEmployees();
     if (b.dataset.t === 'tExport') loadWeekly();
+    if (b.dataset.t === 'tReview') loadReviews();
     if (b.dataset.t === 'tSettings') loadSettings();
   });
 
@@ -289,6 +291,57 @@
       ['employee', 'legal_name', 'employee_id', 'date', 'first_in', 'last_out', 'meal_minutes', 'hours_worked',
        'regular_est', 'ot_1_5x_daily_est', 'dt_2x_daily_est', 'flags'], out));
   };
+  /* ---------- sign-off (staff confirm hours) ---------- */
+  $('rvCreate').onclick = async () => {
+    $('rvErr').textContent = '';
+    const a = $('rvFrom').value, b = $('rvTo').value;
+    if (!a || !b || b < a) { $('rvErr').textContent = 'Pick a valid From and To date.'; return; }
+    const { error } = await sb.rpc('admin_create_review_request', { p_start: a, p_end: b, p_note: $('rvNote').value.trim() || null });
+    if (error) { $('rvErr').textContent = error.message; return; }
+    $('rvNote').value = '';
+    loadReviews();
+  };
+  let signoffs = [];
+  async function loadReviews() {
+    const [{ data: reqs, error: e1 }, { data: sos, error: e2 }] = await Promise.all([
+      sb.from('review_requests').select('*').order('created_at', { ascending: false }).limit(12),
+      sb.from('timesheet_signoffs').select('id,request_id,employee_id,status,comment,signed_at,device_label,snapshot_sha256').order('signed_at')
+    ]);
+    if (e1 || e2) return fail(e1 || e2);
+    signoffs = sos;
+    const names = Object.fromEntries(employees.map(e => [e.id, e.display_name]));
+    $('rvList').innerHTML = reqs.length ? reqs.map(r => {
+      const mine = sos.filter(x => x.request_id === r.id);
+      const signedIds = new Set(mine.map(x => x.employee_id));
+      const open = Date.now() - new Date(r.created_at) < 21 * 864e5;
+      const waiting = employees.filter(e => e.active && !signedIds.has(e.id));
+      const nAgree = mine.filter(x => x.status === 'agree').length, nDis = mine.length - nAgree;
+      return `<div class="card"><div class="a-emp-head"><h3>${String(r.period_start).slice(0, 10)} → ${String(r.period_end).slice(0, 10)}</h3>
+        <span class="a-hours">${nAgree} confirmed${nDis ? ` · <span class="warn">${nDis} disagree</span>` : ''} · ${waiting.length} waiting${open ? '' : ' (closed)'}</span></div>
+        <p class="muted a-note" style="margin:0 0 8px">Sent ${fmtDT(r.created_at)}${r.note ? ' · Note: ' + esc(r.note) : ''}${open ? ' · Open on the iPad for 21 days' : ''}</p>
+        <table><tr><th>Employee</th><th>Answer</th><th>Comment</th><th>Signed</th><th></th></tr>` +
+        mine.map(x => `<tr><td>${esc(names[x.employee_id] || x.employee_id)}</td>
+          <td>${x.status === 'agree' ? '<span class="tag" style="background:var(--ok-soft);color:var(--ok)">✓ Correct</span>' : '<span class="tag fix">⚠ Something is wrong</span>'}</td>
+          <td style="white-space:normal">${esc(x.comment)}</td><td>${fmtDT(x.signed_at)}</td>
+          <td class="row"><button data-sig="${x.id}">View signature</button></td></tr>`).join('') +
+        waiting.map(e => `<tr><td>${esc(e.display_name)}</td><td><span class="tag">Waiting</span></td><td></td><td></td><td></td></tr>`).join('') +
+        '</table></div>';
+    }).join('') : '<div class="card muted">No requests yet.</div>';
+    $('rvList').querySelectorAll('button[data-sig]').forEach(b => b.onclick = () => openSig(b.dataset.sig));
+  }
+  async function openSig(id) {
+    const { data, error } = await sb.from('timesheet_signoffs').select('*').eq('id', id).single();
+    if (error) return fail(error);
+    const name = (employees.find(e => e.id === data.employee_id) || {}).display_name || '';
+    $('dSigTitle').textContent = `${name} — signed ${fmtDT(data.signed_at)}`;
+    $('dSigBody').innerHTML = `<p><b>${data.status === 'agree' ? '✓ Correct' : '⚠ Something is wrong'}</b>${data.comment ? ': ' + esc(data.comment) : ''}</p>
+      <img src="${esc(data.signature_png)}" alt="signature" style="width:100%;border:1px solid var(--line);border-radius:10px;background:#fff">
+      <label>What they saw</label><pre style="white-space:pre-wrap;font-size:13px;background:var(--soft);padding:10px;border-radius:10px">${esc(data.shown_summary)}</pre>
+      <p class="muted" style="font-size:12px;word-break:break-all">Device: ${esc(data.device_label)} · SHA-256: ${esc(data.snapshot_sha256)}</p>`;
+    $('dSig').showModal();
+  }
+  $('dSigClose').onclick = () => $('dSig').close();
+
   async function loadWeekly() {
     const { data, error } = await sb.from('weekly_exports').select('id,period_start,period_end,row_count,sha256,created_at').order('period_start', { ascending: false });
     if (error) return fail(error);

@@ -28,6 +28,7 @@
     <nav class="a-nav" id="nav">
         <button data-t="tSheet" class="on">Timesheet</button>
         <button data-t="tEmp">Employees</button>
+        <button data-t="tReview">Sign-off</button>
         <button data-t="tExport">Export</button>
         <button data-t="tSettings">Settings &amp; log</button>
     </nav>
@@ -84,6 +85,22 @@
       </div>
     </section>
 
+    <!-- Sign-off: staff confirm their hours before payroll -->
+    <section id="tReview" class="hidden">
+      <div class="card">
+        <h3 style="margin-top:0">Ask staff to confirm their hours</h3>
+        <p class="muted a-note">Pick the pay period. After each person's next punch, the iPad shows their hours for that period and asks “Correct” or “Something is wrong” with a finger signature. Signing is optional: never hold pay for a missing signature, and a signature does not waive meal/rest premiums. Fix anything flagged on the Timesheet tab before you send the numbers to the accountant.</p>
+        <div class="row a-tools">
+          <label>From <input type="date" id="rvFrom"></label>
+          <label>To <input type="date" id="rvTo"></label>
+          <input id="rvNote" placeholder="Note shown to staff (optional)" style="flex:1;min-width:200px">
+          <button class="primary" id="rvCreate">Send to iPad</button>
+        </div>
+        <p class="bad" id="rvErr"></p>
+      </div>
+      <div id="rvList"></div>
+    </section>
+
     <!-- Settings -->
     <section id="tSettings" class="hidden">
       <div class="card">
@@ -128,6 +145,12 @@
   <p class="muted" style="font-size:13px">Tip: have the employee confirm the change (initials on a paper log, or a text) and mention it in the reason.</p>
   <p class="bad" id="xErr"></p>
   <div class="row"><button class="primary" id="xSave">Save</button><button id="xCancel">Cancel</button></div>
+</dialog>
+
+<dialog id="dSig">
+  <h3 id="dSigTitle"></h3>
+  <div id="dSigBody"></div>
+  <div class="row" style="margin-top:12px"><button id="dSigClose">Close</button></div>
 </dialog>
 
 <script src="config.js"></script>

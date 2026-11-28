@@ -25,7 +25,10 @@
     LOCKED: 'Too many wrong PINs. Wait 15 minutes or tell the owner. · Demasiados intentos. Espere 15 minutos o avise al dueño.',
     WRONG_ORDER: 'That step does not match your last punch. · Ese paso no coincide con su último registro.',
     EMPLOYEE_NOT_FOUND: 'Name not active. Tell the owner. · Nombre no activo. Avise al dueño.',
-    KIOSK_KEY_INVALID: 'This iPad is not set up. Tell the owner. · Este iPad no está configurado.'
+    KIOSK_KEY_INVALID: 'This iPad is not set up. Tell the owner. · Este iPad no está configurado.',
+    NEED_COMMENT: 'Please write what is wrong. · Escriba qué está mal.',
+    BAD_SIGNATURE: 'Please sign again. · Firme otra vez.',
+    NO_REQUEST: 'This review was closed. · Esta revisión fue cerrada.'
   };
 
   let kioskKey = LS.get('kioskKey', null);
@@ -113,9 +116,10 @@
 
   /* ---------- views ---------- */
   function show(id) {
-    for (const v of ['vSetup', 'vNames', 'vAction', 'vPin', 'vDone']) $(v).classList.toggle('hidden', v !== id);
+    for (const v of ['vSetup', 'vNames', 'vAction', 'vPin', 'vDone', 'vReview']) $(v).classList.toggle('hidden', v !== id);
     clearTimeout(idleTimer);
     if (id === 'vAction' || id === 'vPin') idleTimer = setTimeout(home, 30000);
+    if (id === 'vReview') idleTimer = setTimeout(home, 120000);
   }
   function statusOf(emp) {
     if (!emp.last_kind || emp.last_kind === 'out') return 'out';
@@ -232,6 +236,7 @@
       LS.set('employees', employees);
       done(item.kind, res.punched_at, false);
       refreshEmployees();
+      checkReview(sel.emp, item.pin);
     } finally { submitting = false; }
   }
   function done(kind, at, offline) {
@@ -239,8 +244,100 @@
     $('doneSub').textContent = offline ? 'Saved on this iPad (no internet). It will be sent automatically. · Guardado en el iPad, se enviará automáticamente.' : '';
     $('doneMsg').className = 'k-done ' + (offline ? 'warn' : 'ok');
     show('vDone');
-    setTimeout(home, offline ? 5000 : 3000);
+    clearTimeout(doneTimer);
+    doneTimer = setTimeout(home, offline ? 5000 : 3000);
   }
+  let doneTimer = null;
+
+  /* ---------- review & sign hours (before payroll) ---------- */
+  let review = null;   // { emp, pin, req, status }
+  async function checkReview(emp, empPin) {
+    let res;
+    try { res = await rpc('kiosk_review_get', { p_kiosk_key: kioskKey, p_employee_id: emp.id, p_pin: empPin, p_device: deviceLabel }); }
+    catch (e) { return; }
+    if (!res || !res.ok || !res.pending) return;
+    if (!sel || sel.emp !== emp || $('vDone').classList.contains('hidden')) return; // moved on already
+    clearTimeout(doneTimer);
+    review = { emp, pin: empPin, req: res, status: null };
+    setTimeout(() => openReview(), 1800);
+  }
+  const md = d => { const [y, m, dd] = d.split('-'); return `${+m}/${+dd}`; };
+  const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  function openReview() {
+    const r = review.req;
+    const rows = TC.dailyRows(r.punches).rows.filter(x => x.date >= r.period_start && x.date <= r.period_end);
+    const total = rows.reduce((a, x) => a + x.worked, 0);
+    $('rvPeriod').innerHTML = `<b>${esc(review.emp.display_name)}</b> · ${md(r.period_start)} – ${md(r.period_end)}${r.note ? ' · ' + esc(r.note) : ''}`;
+    const fmt = d => d ? TC.laTime12(d) : '—';
+    const lines = rows.map(x => {
+      const dow = DOW[new Date(x.date + 'T12:00:00').getDay()];
+      return { html: `<tr><td>${dow} ${md(x.date)}</td><td>${fmt(x.firstIn)}</td><td>${x.lastOut ? fmt(x.lastOut) : '<span class="bad">missing</span>'}</td><td class="num">${x.mealMinutes} min</td><td class="num"><b>${x.open ? '—' : x.worked.toFixed(2)}</b></td></tr>`,
+               text: `${x.date}  in ${fmt(x.firstIn)}  out ${x.lastOut ? fmt(x.lastOut) : 'missing'}  meal ${x.mealMinutes} min  hours ${x.open ? '-' : x.worked.toFixed(2)}` };
+    });
+    $('rvTable').innerHTML = '<tr><th>Day · Día</th><th>In · Entrada</th><th>Out · Salida</th><th class="num">Meal · Comida</th><th class="num">Hours · Horas</th></tr>' +
+      (lines.map(l => l.html).join('') || '<tr><td colspan="5" class="muted">No hours in this period · Sin horas en este periodo</td></tr>') +
+      `<tr class="k-rv-total"><td colspan="4">Total</td><td class="num">${total.toFixed(2)} h</td></tr>`;
+    review.summary = `Period ${r.period_start} to ${r.period_end}\n` + lines.map(l => l.text).join('\n') + `\nTotal ${total.toFixed(2)} h`;
+    review.status = null;
+    $('rvAgree').classList.remove('on'); $('rvDisagree').classList.remove('on');
+    $('rvComment').value = ''; $('rvComment').classList.add('hidden'); $('rvErr').textContent = '';
+    show('vReview');
+    sig.reset();
+  }
+  function pickStatus(s) {
+    review.status = s;
+    $('rvAgree').classList.toggle('on', s === 'agree');
+    $('rvDisagree').classList.toggle('on', s === 'disagree');
+    $('rvComment').classList.toggle('hidden', s !== 'disagree');
+    if (s === 'disagree') $('rvComment').focus();
+    $('rvErr').textContent = '';
+  }
+  $('rvAgree').onclick = () => pickStatus('agree');
+  $('rvDisagree').onclick = () => pickStatus('disagree');
+  $('rvLater').onclick = () => { review = null; home(); };
+  $('rvClear').onclick = () => sig.reset();
+  let sending = false;
+  $('rvSend').onclick = async () => {
+    if (sending || !review) return;
+    if (!review.status) { $('rvErr').textContent = 'Choose Correct or Something is wrong. · Elija Correcto o Hay un error.'; return; }
+    if (review.status === 'disagree' && $('rvComment').value.trim().length < 3) { $('rvErr').textContent = 'Please write what is wrong. · Escriba qué está mal.'; return; }
+    if (!sig.hasInk()) { $('rvErr').textContent = 'Please sign in the box. · Por favor firme en el cuadro.'; return; }
+    sending = true; $('rvSend').disabled = true;
+    try {
+      const res = await rpc('kiosk_review_sign', {
+        p_kiosk_key: kioskKey, p_employee_id: review.emp.id, p_pin: review.pin, p_request_id: review.req.request_id,
+        p_status: review.status, p_comment: $('rvComment').value.trim() || null, p_signature: sig.png(),
+        p_summary: review.summary, p_device: deviceLabel });
+      if (!res.ok) { $('rvErr').textContent = ERR[res.error] || res.error; return; }
+      $('doneMsg').innerHTML = `<div class="k-check">✓</div><div class="k-done-name">${esc(review.emp.display_name)}</div><div>Thank you · Gracias</div>`;
+      $('doneSub').textContent = review.status === 'agree' ? 'Your hours are confirmed. · Sus horas están confirmadas.' : 'The owner will review your note. · El dueño revisará su nota.';
+      $('doneMsg').className = 'k-done ok';
+      review = null; show('vDone'); clearTimeout(doneTimer); doneTimer = setTimeout(home, 3500);
+    } catch (e) {
+      $('rvErr').textContent = 'No internet. Try again later. · Sin internet. Intente más tarde.';
+    } finally { sending = false; $('rvSend').disabled = false; }
+  };
+
+  /* finger signature pad */
+  const sig = (function () {
+    const c = $('rvSig'); let ctx, drawing = false, ink = false, last = null;
+    function reset() {
+      const r = c.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+      c.width = Math.max(1, r.width * dpr); c.height = Math.max(1, r.height * dpr);
+      ctx = c.getContext('2d'); ctx.scale(dpr, dpr);
+      ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#14202b';
+      ink = false;
+    }
+    const pt = e => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    c.addEventListener('pointerdown', e => { e.preventDefault(); c.setPointerCapture(e.pointerId); drawing = true; last = pt(e);
+      ctx.beginPath(); ctx.arc(last[0], last[1], 1.2, 0, 7); ctx.fillStyle = '#14202b'; ctx.fill(); ink = true;
+      clearTimeout(idleTimer); idleTimer = setTimeout(home, 120000); });
+    c.addEventListener('pointermove', e => { if (!drawing) return; e.preventDefault(); const p = pt(e);
+      ctx.beginPath(); ctx.moveTo(last[0], last[1]); ctx.lineTo(p[0], p[1]); ctx.stroke(); last = p; ink = true; });
+    const up = () => { drawing = false; };
+    c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+    return { reset, hasInk: () => ink, png: () => c.toDataURL('image/png') };
+  })();
   function uuid4() {
     const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = b[6] & 15 | 64; b[8] = b[8] & 63 | 128;
     const h = [...b].map(x => x.toString(16).padStart(2, '0')).join('');
