@@ -16,13 +16,16 @@
 </head>
 <body>
 <header class="k-top">
-  <div>
-    <div class="k-clock" id="clock">--:--</div>
-    <div class="k-date" id="today"></div>
+  <div class="k-brand">
+    <img src="icon-192.png" alt="" class="k-logo">
+    <div>
+      <div id="clinic" class="k-clinic"></div>
+      <div class="k-sub">Staff Time Clock · Reloj de personal</div>
+    </div>
   </div>
-  <div style="text-align:right">
-    <div id="clinic" style="font-weight:600"></div>
-    <span class="k-net" id="net">Online</span>
+  <div class="k-when">
+    <div class="k-clock" id="clock">--:--</div>
+    <div class="k-date"><span id="today"></span> <span class="k-net" id="net">Online</span></div>
   </div>
 </header>
 
@@ -41,7 +44,7 @@
 
   <!-- Name list -->
   <section id="vNames" class="hidden">
-    <p class="muted" style="margin-top:0">Tap your name · Toque su nombre</p>
+    <h1 class="k-h">Tap your name <span>· Toque su nombre</span></h1>
     <div class="k-grid" id="names"></div>
   </section>
 
@@ -56,7 +59,7 @@
   <!-- PIN -->
   <section id="vPin" class="k-panel hidden">
     <h2 id="pinTitle"></h2>
-    <div class="muted">Enter your PIN · Ingrese su PIN</div>
+    <div class="muted k-pin-help">Enter your PIN · Ingrese su PIN</div>
     <div class="k-pin" id="pinDots"></div>
     <div class="bad" id="pinErr" style="min-height:24px"></div>
     <div class="k-pad" id="pad"></div>
@@ -72,7 +75,7 @@
 
 <footer class="k-foot">
   <span id="device"></span>
-  <span>Times are recorded to the minute, no rounding. Problems? Tell the owner. · ¿Problemas? Avise al dueño.</span>
+  <span>Exact times, no rounding. Problems? Tell the owner. · ¿Problemas? Avise al dueño.</span>
 </footer>
 
 <script src="config.js"></script>

@@ -9,10 +9,15 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<header class="a-bar"><div class="a-bar-in">
+  <div class="a-brand"><img src="icon-192.png" alt=""><div>Firestone Time Clock<small>Owner admin</small></div></div>
+  <div class="a-user hidden" id="userBox"><span class="muted" id="who"></span><button id="logout">Sign out</button></div>
+</div></header>
 <div class="a-wrap">
-  <h1 style="margin:6px 0">Time Clock — Owner Admin</h1>
 
-  <section id="login" class="card hidden" style="max-width:420px">
+  <section id="login" class="card a-login hidden">
+    <h2>Sign in</h2>
+    <p class="muted" style="margin-top:0">Owner account only.</p>
     <p><input id="email" type="email" placeholder="Email" style="width:100%" autocomplete="username"></p>
     <p><input id="password" type="password" placeholder="Password" style="width:100%" autocomplete="current-password"></p>
     <p class="bad" id="loginErr"></p>
@@ -20,26 +25,23 @@
   </section>
 
   <div id="app" class="hidden">
-    <div class="row" style="justify-content:space-between">
-      <nav class="a-nav" id="nav">
+    <nav class="a-nav" id="nav">
         <button data-t="tSheet" class="on">Timesheet</button>
         <button data-t="tEmp">Employees</button>
         <button data-t="tExport">Export</button>
         <button data-t="tSettings">Settings &amp; log</button>
-      </nav>
-      <div><span class="muted" id="who"></span> <button id="logout">Sign out</button></div>
-    </div>
+    </nav>
 
     <!-- Timesheet -->
     <section id="tSheet">
-      <div class="card row">
+      <div class="card row a-tools">
         <label>Week of (Sun) <input type="date" id="wk"></label>
         <button id="wkPrev">◀</button><button id="wkNext">▶</button>
         <label>Employee <select id="wkEmp"><option value="">All</option></select></label>
         <button id="wkLoad" class="primary">Load</button>
         <button id="addPunchBtn">+ Add missing punch</button>
       </div>
-      <p class="muted" style="font-size:14px">Hours, overtime and meal flags are estimates to help you review. Daily OT shown (over 8 h = 1.5x, over 12 h = 2x). Weekly over-40 and 7th-day rules, and any meal/rest premiums, are calculated by the accountant. Times are never rounded.</p>
+      <p class="muted a-note">Hours, overtime and meal flags are estimates to help you review. Daily OT shown (over 8 h = 1.5x, over 12 h = 2x). Weekly over-40 and 7th-day rules, and any meal/rest premiums, are calculated by the accountant. Times are never rounded.</p>
       <div id="rejects"></div>
       <div id="sheet"></div>
     </section>

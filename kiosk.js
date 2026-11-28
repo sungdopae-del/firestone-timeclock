@@ -103,6 +103,14 @@
     } finally { syncing = false; }
   }
 
+  const svg = d => `<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const ICON = {
+    in: svg('<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/>'),
+    meal_start: svg('<path d="M17 8h1a4 4 0 0 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z"/><path d="M6 2v3M10 2v3M14 2v3"/>'),
+    meal_end: svg('<path d="M20 6L9 17l-5-5"/>'),
+    out: svg('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/>')
+  };
+
   /* ---------- views ---------- */
   function show(id) {
     for (const v of ['vSetup', 'vNames', 'vAction', 'vPin', 'vDone']) $(v).classList.toggle('hidden', v !== id);
@@ -120,21 +128,22 @@
     const s = statusOf(emp);
     return s === 'out' ? ['in'] : s === 'meal' ? ['meal_end'] : ['meal_start', 'out'];
   }
-  function badge(emp) {
-    if (!online) return '<span class="k-badge">—</span>';
+  function badge(emp, withTime = true) {
+    if (!online) return '<span class="k-badge"><i></i>Offline</span>';
     const s = statusOf(emp);
-    const since = emp.last_at ? ' ' + TC.laTime12(emp.last_at) : '';
-    if (s === 'in') return `<span class="k-badge in">Working · Trabajando${since}</span>`;
-    if (s === 'meal') return `<span class="k-badge meal">On meal · En comida${since}</span>`;
-    return '<span class="k-badge">Out · Fuera</span>';
+    const since = withTime && emp.last_at && s !== 'out' ? `<span class="k-since">since ${TC.laTime12(emp.last_at)}</span>` : '';
+    if (s === 'in') return `<span class="k-badge in"><i></i>Working · Trabajando</span>${since}`;
+    if (s === 'meal') return `<span class="k-badge meal"><i></i>On meal · En comida</span>${since}`;
+    return '<span class="k-badge"><i></i>Out · Fuera</span>';
   }
+  function initials(n) { return String(n).trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase(); }
   function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
   function renderNames() {
     const g = $('names');
     if (!employees.length) { g.innerHTML = '<p class="muted">No staff yet. The owner adds names on the admin page.</p>'; return; }
     g.innerHTML = employees.map((e, i) =>
-      `<button class="k-name" data-i="${i}">${esc(e.display_name)}${badge(e)}</button>`).join('');
+      `<button class="k-name s-${online ? statusOf(e) : 'off'}" data-i="${i}"><span class="k-av">${esc(initials(e.display_name))}</span><span class="k-info"><span class="k-nm">${esc(e.display_name)}</span><span class="k-st">${badge(e)}</span></span></button>`).join('');
     g.querySelectorAll('button').forEach(b => b.onclick = () => pickEmp(employees[+b.dataset.i]));
   }
   async function refreshEmployees() {
@@ -154,24 +163,27 @@
     sel = { emp };
     $('actName').textContent = emp.display_name;
     const s = statusOf(emp);
-    $('actStatus').innerHTML = online ? badge(emp)
+    $('actStatus').innerHTML = online ? `<div class="k-st">${badge(emp)}</div>`
       : 'Offline: choose carefully. Your punch is saved on this iPad and sent later. · Sin internet: se enviará después.';
     const ok = allowed(emp);
     $('actions').innerHTML = ['in', 'meal_start', 'meal_end', 'out'].map(k =>
-      `<button class="k-act ${k}" data-k="${k}" ${ok.includes(k) ? '' : 'disabled'}>${LABEL[k][0]}<small>${LABEL[k][1]}</small></button>`).join('');
+      `<button class="k-act ${k}" data-k="${k}" ${ok.includes(k) ? '' : 'disabled'}>${ICON[k]}<span>${LABEL[k][0]}<small>${LABEL[k][1]}</small></span></button>`).join('');
     $('actions').querySelectorAll('button').forEach(b => b.onclick = () => pickKind(b.dataset.k));
     show('vAction');
   }
   function pickKind(kind) {
     sel.kind = kind; pin = '';
-    $('pinTitle').textContent = `${sel.emp.display_name} — ${LABEL[kind][0]} · ${LABEL[kind][1]}`;
+    $('pinTitle').innerHTML = `${esc(sel.emp.display_name)}<span class="k-pin-kind ${kind}">${LABEL[kind][0]} · ${LABEL[kind][1]}</span>`;
     $('pinErr').textContent = '';
     renderPin(); show('vPin');
   }
-  function renderPin() { $('pinDots').textContent = '•'.repeat(pin.length) || ' '; }
+  function renderPin() {
+    const n = Math.max(4, pin.length);
+    $('pinDots').innerHTML = Array.from({ length: n }, (_, i) => `<span class="${i < pin.length ? 'on' : ''}"></span>`).join('');
+  }
   function buildPad() {
     const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', 'OK'];
-    $('pad').innerHTML = keys.map(k => `<button data-k="${k}" ${k === 'OK' ? 'class="primary"' : ''}>${k}</button>`).join('');
+    $('pad').innerHTML = keys.map(k => `<button data-k="${k}" class="${k === 'OK' ? 'primary' : k === '⌫' ? 'k-del' : ''}" aria-label="${k === '⌫' ? 'Delete' : k}">${k}</button>`).join('');
     $('pad').querySelectorAll('button').forEach(b => b.onclick = () => {
       clearTimeout(idleTimer); idleTimer = setTimeout(home, 30000);
       const k = b.dataset.k;
@@ -223,7 +235,7 @@
     } finally { submitting = false; }
   }
   function done(kind, at, offline) {
-    $('doneMsg').innerHTML = `${esc(sel.emp.display_name)}<br>${DONE[kind][0]} · ${DONE[kind][1]}<br>${TC.laTime12(at)}`;
+    $('doneMsg').innerHTML = `<div class="k-check">${offline ? '!' : '✓'}</div><div class="k-done-name">${esc(sel.emp.display_name)}</div><div>${DONE[kind][0]} · ${DONE[kind][1]}</div><div class="k-done-time">${TC.laTime12(at)}</div>`;
     $('doneSub').textContent = offline ? 'Saved on this iPad (no internet). It will be sent automatically. · Guardado en el iPad, se enviará automáticamente.' : '';
     $('doneMsg').className = 'k-done ' + (offline ? 'warn' : 'ok');
     show('vDone');

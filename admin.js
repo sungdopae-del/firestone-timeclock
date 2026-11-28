@@ -32,7 +32,7 @@
       await sb.auth.signOut(); return;
     }
     $('login').classList.add('hidden'); $('app').classList.remove('hidden');
-    $('who').textContent = user.email;
+    $('who').textContent = user.email; $('userBox').classList.remove('hidden');
     await loadEmployees();
     $('wk').value = TC.weekStart(todayLA());
     $('exFrom').value = TC.weekStart(todayLA()); $('exTo').value = todayLA();
@@ -183,13 +183,13 @@
     const byEmp = new Map();
     for (const p of punches) { if (!byEmp.has(p.employee_id)) byEmp.set(p.employee_id, []); byEmp.get(p.employee_id).push(p); }
     const list = employees.filter(e => (!$('wkEmp').value || e.id === $('wkEmp').value) && (e.active || byEmp.has(e.id)));
-    let html = `<p><b>${start}</b> (Sun) to <b>${end}</b> (Sat)</p>`;
+    let html = `<p class="a-range"><b>${start}</b> (Sun) to <b>${end}</b> (Sat)</p>`;
     for (const e of list) {
       const ps = byEmp.get(e.id) || [];
       const { rows, orphanFlags } = TC.dailyRows(ps);
       const days = rows.filter(r => inRange(r.date, start, end));
       const tot = days.reduce((a, r) => a + r.worked, 0);
-      html += `<div class="card"><h3 style="margin:0 0 8px">${esc(e.display_name)} <span class="muted" style="font-weight:400">— ${tot.toFixed(2)} h this week${tot > 40 ? ' <span class="flag">(over 40 h: weekly OT likely)</span>' : ''}</span></h3>`;
+      html += `<div class="card"><div class="a-emp-head"><h3>${esc(e.display_name)}</h3><span class="a-hours${tot > 40 ? ' over' : ''}">${tot.toFixed(2)} h this week${tot > 40 ? ' · over 40 h, weekly OT likely' : ''}</span></div>`;
       html += '<table><tr><th>Date</th><th>First in</th><th>Last out</th><th class="num">Meal min</th><th class="num">Hours</th><th class="num">Reg</th><th class="num">OT 1.5x</th><th class="num">DT 2x</th><th>Flags</th></tr>';
       html += days.map(r => `<tr><td>${r.date}</td><td>${TC.laTime12(r.firstIn)}</td><td>${r.lastOut ? TC.laTime12(r.lastOut) : '<span class="bad">—</span>'}</td>
         <td class="num">${r.mealMinutes}</td><td class="num">${r.worked.toFixed(2)}</td><td class="num">${r.reg.toFixed(2)}</td>
@@ -200,7 +200,7 @@
       if (orphanFlags.length) html += orphanFlags.map(f => `<div class="flag">⚠ ${esc(f)}</div>`).join('');
       const weekPs = ps.filter(p => inRange(TC.laDate(p.punched_at), start, end));
       if (weekPs.length) {
-        html += `<details style="margin-top:8px"><summary>Punches (${weekPs.length}) — fix here</summary><table>
+        html += `<details><summary>Punches (${weekPs.length}) — view or fix</summary><table class="a-punch"><colgroup><col class="c-when"><col class="c-type"><col class="c-src"><col><col class="c-act"></colgroup>
           <tr><th>When</th><th>Type</th><th>Source</th><th>Notes</th><th></th></tr>` +
           weekPs.map(p => `<tr><td>${fmtDT(p.punched_at)}${p.corrected && p.original_punched_at !== p.punched_at ? `<div class="muted" style="font-size:12px">was ${fmtDT(p.original_punched_at)}</div>` : ''}</td>
             <td>${p.voided ? `<span class="tag void">${KIND[p.kind]}</span>` : KIND[p.kind]}</td>
@@ -226,7 +226,7 @@
     if (error) { $('rejects').innerHTML = ''; return; }
     const names = Object.fromEntries(employees.map(e => [e.id, e.display_name]));
     const why = { WRONG_PIN: 'wrong PIN', LOCKED: 'PIN locked', EMPLOYEE_NOT_FOUND: 'employee inactive', BAD_IPAD_CLOCK: 'iPad clock was wrong' };
-    $('rejects').innerHTML = data.length ? `<div class="card" style="border-color:#f3d9a6;background:#fffaf0">
+    $('rejects').innerHTML = data.length ? `<div class="card a-reject">
       <b class="warn">Offline punches the server refused (last 14 days)</b>
       <p class="muted" style="font-size:13px;margin:4px 0">These were tapped while the iPad had no internet, then refused when it reconnected. If the person really punched then, confirm with them and use “Add missing punch”.</p>
       <table><tr><th>Employee</th><th>Punch</th><th>iPad time</th><th>Why refused</th></tr>` +
