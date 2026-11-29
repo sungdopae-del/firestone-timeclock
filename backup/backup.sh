@@ -46,7 +46,11 @@ find_gdrive() {
   done
 }
 [[ -z "${GDRIVE_DIR:-}" ]] && GDRIVE_DIR=$(find_gdrive)
-if [[ -n "${GDRIVE_DIR:-}" && -d "$GDRIVE_DIR" ]]; then
+# Set GDRIVE_DIR=app-sync in ~/FirestoneBackup/config when the Google Drive app itself syncs ~/FirestoneBackups
+# ("Folders from your computer"); macOS can block background scripts from writing into the Drive folder.
+if [[ "${GDRIVE_DIR:-}" == "app-sync" ]]; then
+  gd="Google Drive: ~/FirestoneBackups is synced by the Google Drive app"
+elif [[ -n "${GDRIVE_DIR:-}" && -d "$GDRIVE_DIR" ]]; then
   mkdir -p "$GDRIVE_DIR/Firestone Backups" 2>"$BASE/gd.err"
   if rsync -r -t --ignore-existing "$LOCAL/files/" "$GDRIVE_DIR/Firestone Backups/files/" 2>>"$BASE/gd.err" &&
      rsync -r -t "$LOCAL/daily/$DAY/" "$GDRIVE_DIR/Firestone Backups/daily/$DAY/" 2>>"$BASE/gd.err"; then
