@@ -47,7 +47,15 @@ find_gdrive() {
 }
 [[ -z "${GDRIVE_DIR:-}" ]] && GDRIVE_DIR=$(find_gdrive)
 if [[ -n "${GDRIVE_DIR:-}" && -d "$GDRIVE_DIR" ]]; then
-  if rsync -a "$LOCAL/" "$GDRIVE_DIR/Firestone Backups/"; then gd="Google Drive ok"; else gd="Google Drive FAILED"; ((bad++)); fi
+  mkdir -p "$GDRIVE_DIR/Firestone Backups" 2>"$BASE/gd.err"
+  if rsync -r -t --ignore-existing "$LOCAL/files/" "$GDRIVE_DIR/Firestone Backups/files/" 2>>"$BASE/gd.err" &&
+     rsync -r -t "$LOCAL/daily/$DAY/" "$GDRIVE_DIR/Firestone Backups/daily/$DAY/" 2>>"$BASE/gd.err"; then
+    gd="Google Drive ok"
+  elif ditto "$LOCAL" "$GDRIVE_DIR/Firestone Backups" 2>>"$BASE/gd.err"; then
+    gd="Google Drive ok (ditto)"
+  else
+    gd="Google Drive FAILED: $(tail -n 2 "$BASE/gd.err" | tr '\n' ' ' | cut -c1-200)"; ((bad++))
+  fi
 else
   gd="Google Drive folder not found (CloudStorage: $(ls "$HOME/Library/CloudStorage" 2>&1 | tr '\n' ' ' | cut -c1-120))"; ((bad++))
 fi
