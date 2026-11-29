@@ -37,13 +37,19 @@ while IFS=$'\t' read -r rel url; do
 done <<< "$MANIFEST"
 
 # Google Drive copy (Google Drive for desktop must be running and signed in)
-if [[ -z "${GDRIVE_DIR:-}" ]]; then
-  GDRIVE_DIR=$(ls -d "$HOME"/Library/CloudStorage/GoogleDrive-*/"My Drive" 2>/dev/null | head -1)
-fi
+# Folder is "My Drive" in English macOS, "내 드라이브" in Korean
+find_gdrive() {
+  local d
+  for d in "$HOME"/Library/CloudStorage/GoogleDrive-*(N/); do
+    for sub in "My Drive" "내 드라이브" "Mi unidad"; do [[ -d "$d/$sub" ]] && { print -r -- "$d/$sub"; return; }; done
+    print -r -- "$d"; return
+  done
+}
+[[ -z "${GDRIVE_DIR:-}" ]] && GDRIVE_DIR=$(find_gdrive)
 if [[ -n "${GDRIVE_DIR:-}" && -d "$GDRIVE_DIR" ]]; then
   if rsync -a "$LOCAL/" "$GDRIVE_DIR/Firestone Backups/"; then gd="Google Drive ok"; else gd="Google Drive FAILED"; ((bad++)); fi
 else
-  gd="Google Drive folder not found"; ((bad++))
+  gd="Google Drive folder not found (CloudStorage: $(ls "$HOME/Library/CloudStorage" 2>&1 | tr '\n' ' ' | cut -c1-120))"; ((bad++))
 fi
 
 SUMMARY="$([[ $bad -eq 0 ]] && echo OK || echo PARTIAL) downloaded=$ok unchanged=$skip failed=$bad; $gd; $(du -sh "$LOCAL" 2>/dev/null | cut -f1) on Mac"

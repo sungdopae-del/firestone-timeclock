@@ -33,7 +33,7 @@ launchctl bootout gui/$(id -u) "$PLIST" 2>/dev/null || true
 launchctl bootstrap gui/$(id -u) "$PLIST"
 
 echo
-echo "Google Drive folder:"; ls -d "$HOME"/Library/CloudStorage/GoogleDrive-*/"My Drive" 2>/dev/null || echo "  (none yet: install Google Drive for desktop and sign in)"
+echo "Google Drive:"; ls "$HOME/Library/CloudStorage" 2>/dev/null | grep -i google || echo "  (none yet: install Google Drive for desktop and sign in)"
 echo
 echo "=================================================================="
 echo " Send this line to Claude (it is a fingerprint, NOT the secret key):"
