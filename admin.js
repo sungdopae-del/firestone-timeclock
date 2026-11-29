@@ -366,6 +366,10 @@
   };
   async function loadSettings() {
     const names = Object.fromEntries(employees.map(e => [e.id, e.display_name]));
+    const bk = await sb.from('backup_runs').select('*').order('at', { ascending: false }).limit(7);
+    $('bkTable').innerHTML = '<tr><th>When</th><th>Result</th></tr>' + (bk.error ? '<tr><td colspan="2" class="muted">Not set up yet.</td></tr>' :
+      (bk.data.map(r => `<tr><td>${fmtDT(r.at)}</td><td class="${/^OK/.test(r.status) ? 'ok' : 'warn'}" style="white-space:normal">${esc(r.status)}</td></tr>`).join('') ||
+        '<tr><td colspan="2" class="muted">No backups yet.</td></tr>'));
     const pa = await sb.from('pin_attempts').select('*').eq('ok', false).order('attempted_at', { ascending: false }).limit(50);
     if (pa.error) return fail(pa.error);
     $('pinTable').innerHTML = '<tr><th>When</th><th>Employee</th><th>Device</th></tr>' +

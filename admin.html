@@ -104,6 +104,11 @@
     <!-- Settings -->
     <section id="tSettings" class="hidden">
       <div class="card">
+        <h3 style="margin-top:0">Nightly backup (Mac mini → local + Google Drive)</h3>
+        <p class="muted a-note" style="margin-top:0">The Mac mini copies everything every night at 2:15 AM. If the newest line below is older than a day or not “OK”, check the Mac mini (awake, logged in, internet, Google Drive app signed in).</p>
+        <table id="bkTable"></table>
+      </div>
+      <div class="card">
         <h3 style="margin-top:0">Kiosk key</h3>
         <p class="muted" style="font-size:14px">A password the iPad uses to talk to the database. Set it here, then type the same key once on each iPad. Changing it signs out every iPad.</p>
         <div class="row"><input id="kKey" type="password" placeholder="New kiosk key (8+ characters)"><button class="primary" id="kSave">Save</button></div>
