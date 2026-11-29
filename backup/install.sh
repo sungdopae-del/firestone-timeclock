@@ -32,5 +32,24 @@ EOF
 launchctl bootout gui/$(id -u) "$PLIST" 2>/dev/null || true
 launchctl bootstrap gui/$(id -u) "$PLIST"
 
-echo "Installed. Backup key SHA-256 (safe to share, not the key): $HASH"
-echo "Google Drive folders found:"; ls -d "$HOME"/Library/CloudStorage/GoogleDrive-*/"My Drive" 2>/dev/null || echo "  (none — install/sign in to Google Drive for desktop)"
+echo
+echo "Google Drive folder:"; ls -d "$HOME"/Library/CloudStorage/GoogleDrive-*/"My Drive" 2>/dev/null || echo "  (none yet: install Google Drive for desktop and sign in)"
+echo
+echo "=================================================================="
+echo " Send this line to Claude (it is a fingerprint, NOT the secret key):"
+echo " BACKUP-HASH $HASH"
+echo "=================================================================="
+echo "Leave this window open. The first backup starts by itself as soon as Claude registers it."
+FN="https://fpznvqaocodydvlelkwc.supabase.co/functions/v1/backup"
+KEY=$(security find-generic-password -s firestone-backup -a backup -w)
+for i in {1..180}; do
+  code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 -G -H "x-backup-key: $KEY" --data-urlencode "report=installed on $(scutil --get ComputerName 2>/dev/null)" "$FN")
+  [[ "$code" == "200" ]] && break
+  sleep 10
+done
+if [[ "$code" != "200" ]]; then echo "Not registered yet. Tell Claude; you can close this window."; exit 0; fi
+echo "Registered. Running the first backup now (if macOS asks to allow access to Google Drive, click Allow)..."
+launchctl kickstart -k gui/$(id -u)/com.firestone.backup
+for i in {1..60}; do sleep 5; grep -q "local=" "$BASE/backup.log" 2>/dev/null && break; done
+echo; tail -n 1 "$BASE/backup.log" 2>/dev/null
+echo "Done. Backups run every night at 2:15 AM. Files: ~/FirestoneBackups and Google Drive > Firestone Backups"
