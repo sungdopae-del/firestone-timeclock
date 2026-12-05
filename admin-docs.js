@@ -74,7 +74,7 @@
       return `<tr><td>${esc(e.display_name)}</td><td>${csTxt}${cs.st === 'signed' ? ` <button class="k-link" data-withdraw="${e.id}" title="Employee asked for paper from now on">record withdrawal</button>` : ''}</td>${cells}
         <td><button class="primary" data-send="${e.id}">Send documents</button></td></tr>`;
     }).join('');
-    const hourly = emps.filter(e => e.pay_type !== 'salary_exempt');
+    const hourly = emps.filter(e => e.pay_type !== 'salary_exempt' && !/^test\b/i.test(e.display_name));
     $('dxStatus').innerHTML = (hourly.length > 1 ? `<p><button class="primary" id="dxSendAll">Send to all hourly staff (${hourly.length})</button> <span class="muted">Position and pay come from each employee's record.</span></p>` : '') +
       `<div style="overflow-x:auto"><table>${head}${rows}</table></div>`;
     if ($('dxSendAll')) $('dxSendAll').onclick = () => openSend(null, hourly);
