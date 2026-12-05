@@ -13,6 +13,7 @@
   const ERR = {
     WRONG_PIN: 'Wrong PIN · PIN incorrecto',
     LOCKED: 'Too many wrong PINs. Wait 15 minutes or tell the owner. · Demasiados intentos. Espere 15 minutos.',
+    MUST_CHANGE_PIN: 'First set your own PIN: go back and clock in on the time clock, then come back here. · Primero cree su propio PIN: regrese y marque su entrada en el reloj, luego vuelva aquí.',
     EMPLOYEE_NOT_FOUND: 'Name not active. Tell the owner. · Avise al dueño.',
     KIOSK_KEY_INVALID: 'This iPad is not set up. Tell the owner. · Avise al dueño.',
     NEED_CONSENT: 'Please sign the electronic-records consent first. · Firme primero el consentimiento.',
