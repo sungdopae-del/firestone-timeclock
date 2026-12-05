@@ -9,3 +9,6 @@ iPad kiosk (PWA) + owner admin page on Supabase. Plain HTML/JS, no build step.
 
 Key rules: punches/corrections are append-only (DB triggers + no UPDATE/DELETE grants); kiosk can only call `kiosk_employees` / `kiosk_punch` with the kiosk key; all reads require an `app_admins` user; no rounding; Pacific time for reporting.
 When app files change, bump `VERSION` in `app/sw.js`.
+
+## Staff documents (e-sign)
+`docs.html` (iPad, linked from the time clock name screen) lets staff read and sign onboarding documents with their PIN, typed name and finger signature. `admin.html` → Documents tab sends documents, shows signed records (print / PDF), checks fingerprints and exports everything as a ZIP. Database: `sql/05_esign.sql` in the project files. Starter document texts: `esign-templates.js` (published as version 1 the first time the Documents tab opens).

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Time Clock">
+<meta name="robots" content="noindex,nofollow">
+<title>Staff Documents</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="esign.css">
+</head>
+<body>
+<header class="k-top">
+  <div class="k-brand">
+    <img src="icon-192.png" alt="" class="k-logo">
+    <div>
+      <div id="clinic" class="k-clinic"></div>
+      <div class="k-sub">Staff Documents · Documentos del personal</div>
+    </div>
+  </div>
+  <div class="k-when">
+    <a href="./" class="d-back" id="toClock">← Time Clock · Reloj</a>
+  </div>
+</header>
+
+<main class="k-main">
+  <section id="vSetup" class="k-panel hidden">
+    <h2>This iPad is not set up</h2>
+    <p class="muted">Open the Time Clock first and enter the kiosk key. · Abra el Reloj primero.</p>
+    <a class="d-btn primary" href="./">Open Time Clock</a>
+  </section>
+
+  <section id="vNames" class="hidden">
+    <h1 class="k-h">Sign your documents <span>· Firme sus documentos</span></h1>
+    <p class="muted d-lead">Tap your name, then enter your PIN. · Toque su nombre y escriba su PIN.</p>
+    <div class="k-grid" id="names"></div>
+  </section>
+
+  <section id="vPin" class="k-panel hidden">
+    <h2 id="pinTitle"></h2>
+    <div class="muted k-pin-help">Enter your PIN · Ingrese su PIN</div>
+    <div class="k-pin" id="pinDots"></div>
+    <div class="bad" id="pinErr" style="min-height:24px"></div>
+    <div class="k-pad" id="pad"></div>
+    <p><button id="pinCancel">Cancel · Cancelar</button></p>
+  </section>
+
+  <section id="vList" class="k-panel d-list hidden">
+    <h2 id="listName"></h2>
+    <div id="listMsg"></div>
+    <div id="listPending"></div>
+    <div id="listSigned"></div>
+    <div class="d-row">
+      <button id="listDone">Done · Terminar</button>
+      <button id="listStart" class="primary">Start · Empezar</button>
+    </div>
+  </section>
+
+  <section id="vDoc" class="d-docview hidden">
+    <div class="d-doc-top">
+      <div><div class="d-step" id="docStep"></div><h2 id="docTitle"></h2></div>
+      <button id="docExit">Stop · Salir</button>
+    </div>
+    <article class="d-paper" id="docBody"></article>
+    <div id="docEnd" class="d-end"></div>
+    <div class="d-paper d-form hidden" id="docFields"></div>
+    <div class="d-paper d-signbox" id="docSign">
+      <div class="d-scrollhint" id="scrollHint">Please read to the end to sign ↓ · Lea hasta el final para firmar</div>
+      <label class="d-lbl">Type your full name · Escriba su nombre completo
+        <input id="typedName" autocomplete="off" autocapitalize="words" spellcheck="false"></label>
+      <div class="k-sig-wrap">
+        <div class="k-sig-label"><span>Sign here with your finger · Firme aquí con su dedo</span><button id="sigClear" class="k-link">Clear · Borrar</button></div>
+        <canvas id="sig"></canvas>
+      </div>
+      <p class="d-legal" id="signLegal"></p>
+      <div class="bad" id="docErr" style="min-height:22px"></div>
+      <div class="d-row">
+        <button id="docPaper" class="hidden">I prefer paper · Prefiero papel</button>
+        <button id="docSignBtn" class="primary" disabled>Sign · Firmar</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="vFinish" class="k-panel hidden">
+    <div class="k-done ok"><div class="k-check">✓</div><div class="k-done-name" id="finName"></div><div id="finMsg"></div></div>
+    <p class="muted" id="finSub"></p>
+    <div class="d-row">
+      <button id="finPrint">Print or save my copy · Imprimir o guardar copia</button>
+      <button id="finDone" class="primary">Done · Terminar</button>
+    </div>
+  </section>
+</main>
+
+<div id="printArea" class="d-print"></div>
+
+<footer class="k-foot">
+  <span id="device"></span>
+  <span>You can ask the owner for a free copy of anything you sign. · Puede pedir una copia gratis.</span>
+</footer>
+
+<script src="config.js"></script>
+<script src="esign-render.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>

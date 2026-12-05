@@ -7,6 +7,7 @@
 <title>Time Clock Admin</title>
 <link rel="icon" href="icon-192.png">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="esign.css">
 </head>
 <body>
 <header class="a-bar"><div class="a-bar-in">
@@ -28,6 +29,7 @@
     <nav class="a-nav" id="nav">
         <button data-t="tSheet" class="on">Timesheet</button>
         <button data-t="tEmp">Employees</button>
+        <button data-t="tDocs">Documents</button>
         <button data-t="tReview">Sign-off</button>
         <button data-t="tExport">Export</button>
         <button data-t="tSettings">Settings &amp; log</button>
@@ -64,6 +66,20 @@
         <p class="muted" style="font-size:13px">Files are private (owner only), cannot be overwritten or deleted, and get a SHA-256 fingerprint. Upload a newer version to replace one. Keep the paper originals of I-9s; I-9 files are stored in their own folder so they can be produced separately from the personnel file.</p>
         <table id="docsTable"></table>
       </div>
+    </section>
+
+    <!-- Staff documents (e-sign on iPad) -->
+    <section id="tDocs" class="hidden">
+      <div class="card">
+        <h3 style="margin-top:0">Documents for staff to sign on the iPad</h3>
+        <p class="muted a-note">Pick an employee and press <b>Send documents</b>. Next time they open <b>Sign documents</b> on the iPad and enter their PIN, they read each document to the end and sign with their finger. The electronic-records consent always comes first; anyone can choose paper instead. Signed records are stored unchanged with a SHA-256 fingerprint. I-9, W-4 and DE 4 stay on the official paper forms (upload scans under Employees → Documents).</p>
+        <div class="row"><button id="dxExport" class="primary">Download all signed records (ZIP)</button><span class="muted" id="dxExportMsg"></span></div>
+      </div>
+      <div class="card"><h3 style="margin-top:0">Status by employee</h3><div id="dxStatus"></div></div>
+      <div class="card"><h3 style="margin-top:0">Signed records</h3><div id="dxSigned"></div></div>
+      <div class="card"><h3 style="margin-top:0">Document texts</h3>
+        <p class="muted a-note">A document with <span class="flag">[TO CONFIRM]</span> left in it cannot be sent. Editing publishes a new version; versions already sent or signed never change.</p>
+        <div id="dxTemplates"></div></div>
     </section>
 
     <!-- Export -->
@@ -159,9 +175,49 @@
   <div class="row" style="margin-top:12px"><button id="dSigClose">Close</button></div>
 </dialog>
 
+<dialog id="dxSend" class="d-dlg">
+  <h3 id="dxSendTitle" style="margin-top:0"></h3>
+  <div id="dxSendDocs"></div>
+  <div id="dxOffer"></div>
+  <div id="dxEmpSig" class="hidden">
+    <div class="k-sig-label"><span><b>Your signature as employer</b> (goes on the offer letter)</span><span><button id="dxSigReuse" class="k-link hidden">Use my saved signature</button> <button id="dxSigClear" class="k-link">Clear</button></span></div>
+    <canvas id="dxSig" class="d-ownsig"></canvas>
+    <label class="d-inline"><input type="checkbox" id="dxSigSave"> Remember my signature on this computer</label>
+  </div>
+  <p class="bad" id="dxSendErr"></p>
+  <div class="row"><button class="primary" id="dxSendGo">Send to iPad</button><button id="dxSendCancel">Cancel</button></div>
+</dialog>
+
+<dialog id="dxView" class="d-dlg wide">
+  <div class="row" style="justify-content:space-between"><h3 id="dxViewTitle" style="margin:0"></h3>
+    <span class="row"><button id="dxVerify">Check fingerprint</button><button id="dxPrint" class="primary">Print / Save PDF</button><button id="dxViewClose">Close</button></span></div>
+  <p id="dxVerifyMsg" class="muted"></p>
+  <div id="dxViewBody" class="d-viewbody"></div>
+</dialog>
+
+<dialog id="dxEdit" class="d-dlg wide">
+  <h3 id="dxEditTitle" style="margin-top:0"></h3>
+  <label>Title</label><input id="dxETitle" style="width:100%">
+  <label>Text (HTML: &lt;p&gt;, &lt;h3&gt;, &lt;b&gt;, &lt;ul&gt;&lt;li&gt;, &lt;ol&gt;, &lt;table&gt;). Placeholders: {{employee_name}}, {{today}}, {{e:key}}, {{employer_signature}}</label>
+  <textarea id="dxEBody" rows="16" style="width:100%;font:13px/1.4 ui-monospace,Menlo,monospace"></textarea>
+  <details><summary>Fields (advanced, JSON)</summary>
+    <label>Employee fills in</label><textarea id="dxEFields" rows="5" style="width:100%;font:12px ui-monospace,monospace"></textarea>
+    <label>Owner fills in per employee</label><textarea id="dxEEFields" rows="5" style="width:100%;font:12px ui-monospace,monospace"></textarea>
+  </details>
+  <p class="bad" id="dxEditErr"></p>
+  <div class="row"><button class="primary" id="dxEditSave">Publish new version</button><button id="dxEditPreview">Preview</button><button id="dxEditCancel">Cancel</button></div>
+  <div id="dxEditPrev" class="d-viewbody"></div>
+</dialog>
+
+<div id="printArea" class="d-print"></div>
+
 <script src="config.js"></script>
 <script src="calc.js"></script>
 <script src="vendor/supabase.js"></script>
 <script src="admin.js"></script>
+<script src="esign-render.js"></script>
+<script src="esign-templates.js"></script>
+<script src="vendor/jszip.min.js"></script>
+<script src="admin-docs.js"></script>
 </body>
 </html>
