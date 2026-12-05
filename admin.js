@@ -61,7 +61,7 @@
   /* ---------- employees ---------- */
   async function loadEmployees() {
     const { data, error } = await sb.from('employees')
-      .select('id,display_name,legal_name,position,pay_type,hired_on,active,notes,created_at').order('display_name');
+      .select('id,display_name,legal_name,position,pay_type,pay_rate,hired_on,active,notes,must_change_pin,created_at').order('display_name');
     if (error) return fail(error);
     employees = data;
     const opts = employees.map(e => `<option value="${e.id}">${esc(e.display_name)}${e.active ? '' : ' (inactive)'}</option>`).join('');
@@ -71,7 +71,7 @@
   function renderEmployees() {
     $('empTable').innerHTML = '<tr><th>Name</th><th>Legal name</th><th>Position</th><th>Pay</th><th>Hired</th><th>Status</th><th></th></tr>' +
       employees.map(e => `<tr><td>${esc(e.display_name)}</td><td>${esc(e.legal_name)}</td><td>${esc(e.position)}</td>
-        <td>${esc(e.pay_type)}</td><td>${esc(e.hired_on)}</td><td>${e.active ? 'Active' : '<span class="muted">Inactive</span>'}</td>
+        <td>${esc(e.pay_type)}${e.pay_rate != null ? ' · $' + Number(e.pay_rate).toFixed(2) : ''}</td><td>${esc(e.hired_on)}</td><td>${e.active ? 'Active' : '<span class="muted">Inactive</span>'}${e.must_change_pin ? '<br><span class="muted">Starting PIN, not changed yet</span>' : ''}</td>
         <td class="row"><button data-a="edit" data-id="${e.id}">Edit</button><button data-a="pin" data-id="${e.id}">Reset PIN</button><button data-a="docs" data-id="${e.id}">Documents</button></td></tr>`).join('');
     $('empTable').querySelectorAll('button').forEach(b => b.onclick = () => {
       const e = employees.find(x => x.id === b.dataset.id);
@@ -84,7 +84,8 @@
   function openEmp(e) {
     editing = e || null;
     $('dEmpTitle').textContent = e ? 'Edit ' + e.display_name : 'Add employee';
-    $('fName').value = e ? e.display_name : ''; $('fPin').value = '';
+    $('fName').value = e ? e.display_name : ''; $('fPin').value = '0000';
+    $('fRate').value = e && e.pay_rate != null ? e.pay_rate : '';
     $('fLegal').value = e ? e.legal_name || '' : ''; $('fPos').value = e ? e.position || '' : '';
     $('fPay').value = e ? e.pay_type || '' : ''; $('fHired').value = e ? e.hired_on || '' : '';
     $('fNotes').value = e ? e.notes || '' : ''; $('fActive').checked = e ? e.active : true;
@@ -110,15 +111,24 @@
         p_hired_on: $('fHired').value || null, p_active: $('fActive').checked, p_notes: n($('fNotes').value) });
     }
     if (r.error) { $('fErr').textContent = r.error.message; return; }
+    const rateTxt = $('fRate').value.trim();
+    const rate = rateTxt === '' ? null : Number(rateTxt);
+    const id = editing ? editing.id : r.data;
+    if ((rate === null && editing && editing.pay_rate != null) || (rate !== null && rate !== (editing ? Number(editing.pay_rate) : null))) {
+      if (rate !== null && !(rate >= 0 && rate < 10000)) { $('fErr').textContent = 'Pay rate must be a number like 20.50'; return; }
+      const r2 = await sb.rpc('admin_set_pay_rate', { p_id: id, p_rate: rate });
+      if (r2.error) { $('fErr').textContent = r2.error.message; return; }
+    }
     $('dEmp').close(); await loadEmployees(); renderEmployees();
   };
   async function resetPin(e) {
-    const p = prompt(`New PIN for ${e.display_name} (4–6 digits):`);
+    const p = prompt(`Starting PIN for ${e.display_name} (4–6 digits). They will be asked to choose their own PIN at their next clock-in.`, '0000');
     if (p == null) return;
     if (!/^\d{4,6}$/.test(p)) return alert('PIN must be 4–6 digits.');
     const { error } = await sb.rpc('admin_set_pin', { p_id: e.id, p_pin: p });
     if (error) return fail(error);
-    alert('PIN changed.');
+    alert('PIN reset. ' + e.display_name + ' will choose a new PIN at the next clock-in.');
+    await loadEmployees(); renderEmployees();
   }
 
   /* ---------- documents ---------- */

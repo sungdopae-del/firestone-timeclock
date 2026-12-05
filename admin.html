@@ -50,7 +50,7 @@
     <!-- Employees -->
     <section id="tEmp" class="hidden">
       <div class="card"><button class="primary" id="empAdd">+ Add employee</button>
-        <span class="muted"> Only a name and a 4–6 digit PIN are needed to start. Other details and documents can be added later.</span></div>
+        <span class="muted"> Only a name is needed to start (starting PIN 0000; each person picks their own PIN at first clock-in). Other details and documents can be added later.</span></div>
       <div class="card"><table id="empTable"></table></div>
       <div class="card hidden" id="docsCard">
         <h3 id="docsTitle" style="margin-top:0"></h3>
@@ -129,10 +129,11 @@
 <dialog id="dEmp">
   <h3 id="dEmpTitle" style="margin-top:0"></h3>
   <label>Name shown on iPad *</label><input id="fName">
-  <label id="fPinLabel">PIN (4–6 digits) *</label><input id="fPin" inputmode="numeric" maxlength="6">
+  <label id="fPinLabel">Starting PIN * <span class="muted">(staff choose their own PIN at first clock-in)</span></label><input id="fPin" inputmode="numeric" maxlength="6">
   <label>Legal name (as on I-9 / W-4)</label><input id="fLegal">
   <label>Position</label><input id="fPos" placeholder="Receptionist, Veterinary Assistant, RVT…">
   <label>Pay type</label><select id="fPay"><option value="">—</option><option value="hourly">Hourly (non-exempt)</option><option value="salary_exempt">Salary (exempt)</option></select>
+  <label>Pay rate ($ per hour, or per year if salaried)</label><input id="fRate" inputmode="decimal" placeholder="e.g. 20.50">
   <label>Hire date with VZ</label><input id="fHired" type="date">
   <div id="fEditOnly"><label>Notes</label><textarea id="fNotes" rows="2"></textarea>
   <label><input type="checkbox" id="fActive" style="width:auto"> Active (shows on iPad)</label></div>

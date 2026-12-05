@@ -28,7 +28,10 @@
     KIOSK_KEY_INVALID: 'This iPad is not set up. Tell the owner. · Este iPad no está configurado.',
     NEED_COMMENT: 'Please write what is wrong. · Escriba qué está mal.',
     BAD_SIGNATURE: 'Please sign again. · Firme otra vez.',
-    NO_REQUEST: 'This review was closed. · Esta revisión fue cerrada.'
+    NO_REQUEST: 'This review was closed. · Esta revisión fue cerrada.',
+    WEAK_PIN: 'Too easy to guess (like 1111 or 1234). Pick another. · Muy fácil (como 1111 o 1234). Elija otro.',
+    SAME_PIN: 'Pick a PIN different from the starting PIN. · Elija un PIN distinto al inicial.',
+    PIN_MISMATCH: 'The two PINs did not match. Start again. · Los PIN no coinciden. Empiece de nuevo.'
   };
 
   let kioskKey = LS.get('kioskKey', null);
@@ -37,6 +40,7 @@
   let online = navigator.onLine;
   let sel = null;       // { emp, kind }
   let pin = '';
+  let chg = null;       // first-time PIN change: { old, first }
   let idleTimer = null;
 
   /* ---------- server calls (plain fetch to Supabase RPC) ---------- */
@@ -161,7 +165,7 @@
     }
     if (!$('vNames').classList.contains('hidden')) renderNames();
   }
-  function home() { sel = null; pin = ''; show('vNames'); renderNames(); }
+  function home() { sel = null; pin = ''; chg = null; show('vNames'); renderNames(); }
 
   function pickEmp(emp) {
     sel = { emp };
@@ -176,7 +180,8 @@
     show('vAction');
   }
   function pickKind(kind) {
-    sel.kind = kind; pin = '';
+    sel.kind = kind; pin = ''; chg = null;
+    $('pinHelp').textContent = 'Enter your PIN · Ingrese su PIN';
     $('pinTitle').innerHTML = `${esc(sel.emp.display_name)}<span class="k-pin-kind ${kind}">${LABEL[kind][0]} · ${LABEL[kind][1]}</span>`;
     $('pinErr').textContent = '';
     renderPin(); show('vPin');
@@ -192,7 +197,7 @@
       clearTimeout(idleTimer); idleTimer = setTimeout(home, 30000);
       const k = b.dataset.k;
       if (k === '⌫') pin = pin.slice(0, -1);
-      else if (k === 'OK') return submit();
+      else if (k === 'OK') return chg ? chgNext() : submit();
       else if (pin.length < 6) pin += k;
       renderPin();
     });
@@ -225,6 +230,7 @@
       }
       if (!res.ok) {
         pin = ''; renderPin();
+        if (res.error === 'MUST_CHANGE_PIN') { startChange(item.pin); return; }
         let m = ERR[res.error] || res.error;
         if (res.error === 'WRONG_PIN' && res.tries_left != null) m += ` (${res.tries_left} left)`;
         $('pinErr').textContent = m;
@@ -239,6 +245,52 @@
       checkReview(sel.emp, item.pin);
     } finally { submitting = false; }
   }
+  /* ---------- first clock-in: replace the starting PIN ---------- */
+  function weakPin(p) {
+    if (!/^\d{4,6}$/.test(p) || /^(\d)\1+$/.test(p)) return true;
+    const d = [...p].map(Number);
+    return d.every((x, i) => i === 0 || x === d[i - 1] + 1) || d.every((x, i) => i === 0 || x === d[i - 1] - 1);
+  }
+  function chgStep(help, err) {
+    pin = ''; renderPin();
+    $('pinTitle').innerHTML = `${esc(sel.emp.display_name)}<span class="k-pin-kind new">New PIN · PIN nuevo</span>`;
+    $('pinHelp').textContent = help;
+    $('pinErr').textContent = err || '';
+  }
+  function startChange(oldPin) {
+    chg = { old: oldPin, first: '' };
+    chgStep('First time: choose your own PIN (4–6 digits). · Primera vez: elija su propio PIN (4–6 dígitos).');
+  }
+  async function chgNext() {
+    if (submitting || pin.length < 4) return;
+    if (!chg.first) {
+      if (weakPin(pin)) return chgStep($('pinHelp').textContent, ERR.WEAK_PIN);
+      if (pin === chg.old) return chgStep($('pinHelp').textContent, ERR.SAME_PIN);
+      chg.first = pin;
+      return chgStep('Enter the same PIN again to confirm. · Ingrese el mismo PIN otra vez.');
+    }
+    if (pin !== chg.first) { chg.first = ''; return chgStep('Choose your own PIN (4–6 digits). · Elija su propio PIN (4–6 dígitos).', ERR.PIN_MISMATCH); }
+    submitting = true;
+    let res;
+    try {
+      res = await rpc('kiosk_change_pin', { p_kiosk_key: kioskKey, p_employee_id: sel.emp.id, p_old_pin: chg.old, p_new_pin: pin, p_device: deviceLabel });
+    } catch (e) {
+      submitting = false;
+      chg.first = '';
+      return chgStep('Choose your own PIN (4–6 digits). · Elija su propio PIN (4–6 dígitos).',
+        e.server ? 'Server error: ' + e.message : 'No internet. Try again in a moment. · Sin internet. Intente de nuevo.');
+    }
+    submitting = false;
+    if (!res.ok) {
+      if (res.error === 'WRONG_PIN' || res.error === 'LOCKED') { const m = ERR[res.error]; pickKind(sel.kind); $('pinErr').textContent = m; return; }
+      chg.first = '';
+      return chgStep('Choose your own PIN (4–6 digits). · Elija su propio PIN (4–6 dígitos).', ERR[res.error] || res.error);
+    }
+    // PIN saved: now record the punch they came for, with the new PIN
+    chg = null;
+    submit();
+  }
+
   function done(kind, at, offline) {
     $('doneMsg').innerHTML = `<div class="k-check">${offline ? '!' : '✓'}</div><div class="k-done-name">${esc(sel.emp.display_name)}</div><div>${DONE[kind][0]} · ${DONE[kind][1]}</div><div class="k-done-time">${TC.laTime12(at)}</div>`;
     $('doneSub').textContent = offline ? 'Saved on this iPad (no internet). It will be sent automatically. · Guardado en el iPad, se enviará automáticamente.' : '';
