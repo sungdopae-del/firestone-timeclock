@@ -4,8 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>Time Clock Admin</title>
-<link rel="icon" href="icon-192.png">
+<title>Firestone Admin</title>
+<link rel="icon" href="admin-192.png">
+<link rel="manifest" href="admin.webmanifest">
+<link rel="apple-touch-icon" href="admin-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FS Admin">
+<meta name="theme-color" content="#243447">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="esign.css">
 </head>
@@ -219,5 +225,6 @@
 <script src="esign-templates.js"></script>
 <script src="vendor/jszip.min.js"></script>
 <script src="admin-docs.js"></script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body>
 </html>

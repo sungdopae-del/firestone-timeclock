@@ -1,8 +1,9 @@
 // Caches the app files so the kiosk opens even without internet.
 // Bump VERSION whenever app files change.
-const VERSION = 'tc-v6';
+const VERSION = 'tc-v7';
 const FILES = ['./', 'index.html', 'kiosk.js', 'calc.js', 'config.js', 'style.css',
-               'manifest.webmanifest', 'docs.html', 'docs.js', 'esign-render.js', 'esign.css', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+               'manifest.webmanifest', 'docs.html', 'docs.js', 'esign-render.js', 'esign.css', 'icon-180.png', 'icon-192.png', 'icon-512.png',
+               'admin.html', 'admin.js', 'admin-docs.js', 'admin.webmanifest', 'admin-180.png', 'admin-192.png', 'admin-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });
@@ -19,6 +20,6 @@ self.addEventListener('fetch', e => {
       const copy = r.clone();
       if (r.ok) caches.open(VERSION).then(c => c.put(e.request, copy));
       return r;
-    }).catch(() => caches.match(e.request).then(r => r || caches.match('index.html')))
+    }).catch(() => caches.match(e.request).then(r => r || caches.match(url.pathname.endsWith('admin.html') ? 'admin.html' : 'index.html')))
   );
 });
