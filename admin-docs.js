@@ -74,7 +74,10 @@
       return `<tr><td>${esc(e.display_name)}</td><td>${csTxt}${cs.st === 'signed' ? ` <button class="k-link" data-withdraw="${e.id}" title="Employee asked for paper from now on">record withdrawal</button>` : ''}</td>${cells}
         <td><button class="primary" data-send="${e.id}">Send documents</button></td></tr>`;
     }).join('');
-    $('dxStatus').innerHTML = `<div style="overflow-x:auto"><table>${head}${rows}</table></div>`;
+    const hourly = emps.filter(e => e.pay_type !== 'salary_exempt' && !/^test\b/i.test(e.display_name));
+    $('dxStatus').innerHTML = (hourly.length > 1 ? `<p><button class="primary" id="dxSendAll">Send to all hourly staff (${hourly.length})</button> <span class="muted">Position and pay come from each employee's record.</span></p>` : '') +
+      `<div style="overflow-x:auto"><table>${head}${rows}</table></div>`;
+    if ($('dxSendAll')) $('dxSendAll').onclick = () => openSend(null, hourly);
     $('dxStatus').querySelectorAll('[data-send]').forEach(b => b.onclick = () => openSend(empById(b.dataset.send)));
     $('dxStatus').querySelectorAll('[data-view]').forEach(b => b.onclick = () => openView(b.dataset.view));
     $('dxStatus').querySelectorAll('[data-cancel]').forEach(b => b.onclick = async () => {
@@ -93,15 +96,33 @@
 
   /* ---------- send documents ---------- */
   let sending = null;
-  function openSend(emp) {
-    sending = { emp };
-    $('dxSendTitle').textContent = 'Send documents to ' + emp.display_name;
+  // Offer / notice values that differ per employee, taken from the Employees record.
+  const PER_EMP_KEYS = ['position', 'pay_rate', 'classification', 'rate_by', 'ot_rate'];
+  const money = n => '$' + Number(n).toFixed(2);
+  function fromRecord(emp) {
+    const v = { position: emp.position || '' };
+    if (emp.pay_type === 'salary_exempt') {
+      v.classification = 'Exempt (salaried)'; v.rate_by = 'Salary';
+    } else {
+      v.classification = 'Non-exempt (hourly, overtime eligible)'; v.rate_by = 'Hour';
+      if (emp.pay_rate != null) {
+        v.pay_rate = money(emp.pay_rate) + ' per hour';
+        v.ot_rate = money(emp.pay_rate * 1.5) + ' per hour (1.5x); double time ' + money(emp.pay_rate * 2) + ' per hour (2x)';
+      }
+    }
+    return v;
+  }
+  const busyFor = (emp, tid) => AS.some(a => a.employee_id === emp.id && a.template_id === tid && !cancelled(a.id) && !signedOf(a.id));
+  const doneFor = (emp, code) => AS.some(a => a.employee_id === emp.id && tById(a.template_id).code === code && signedOf(a.id));
+  function openSend(emp, group) {
+    sending = group ? { emp: null, group } : { emp };
+    $('dxSendTitle').textContent = group ? `Send documents to all hourly staff (${group.length})` : 'Send documents to ' + emp.display_name;
     const active = T.filter(t => t.active).sort((a, b) => b.is_consent - a.is_consent || a.sort_order - b.sort_order);
-    const busy = tid => AS.some(a => a.employee_id === emp.id && a.template_id === tid && !cancelled(a.id) && !signedOf(a.id));
-    const done = code => AS.some(a => a.employee_id === emp.id && tById(a.template_id).code === code && signedOf(a.id));
+    const busy = tid => group ? group.every(e => busyFor(e, tid)) : busyFor(emp, tid);
+    const done = code => group ? group.every(e => doneFor(e, code)) : doneFor(emp, code);
     $('dxSendDocs').innerHTML = '<p class="muted" style="margin-top:0">Choose documents:</p>' + active.map(t => {
       const blocked = TO_CONFIRM.test(t.body_html), waiting = busy(t.id), signed = done(t.code);
-      const note = blocked ? '<span class="flag">has [TO CONFIRM]: edit it first</span>' : waiting ? '<span class="muted">already waiting</span>' : signed ? '<span class="muted">signed before (send again only if needed)</span>' : '';
+      const note = blocked ? '<span class="flag">has [TO CONFIRM]: edit it first</span>' : waiting ? '<span class="muted">already waiting</span>' : signed ? '<span class="muted">signed before (send again only if needed)</span>' : (group ? '<span class="muted">skipped for anyone who already has it</span>' : '');
       const on = !blocked && !waiting && !signed;
       return `<label class="d-inline"><input type="checkbox" data-t="${t.id}" ${on ? 'checked' : ''} ${blocked || waiting ? 'disabled' : ''}> ${esc(t.title)} <small class="muted">v${t.version}</small> ${note}</label>`;
     }).join('');
@@ -112,17 +133,25 @@
     setTimeout(() => ownSig.reset(), 50);
   }
   // Hospital-wide values (same for every employee) are remembered on this computer after a send.
-  const SHARED_KEYS = ['phone', 'payday', 'pay_schedule', 'wc_carrier', 'wc_address', 'wc_phone', 'wc_policy', 'sick_leave', 'disaster', 'benefits'];
+  const SHARED_KEYS = ['start_date', 'letter_date', 'schedule', 'expected_hours', 'written_agreement', 'allowances', 'phone', 'payday', 'pay_schedule', 'wc_carrier', 'wc_address', 'wc_phone', 'wc_policy', 'sick_leave', 'disaster', 'benefits'];
   function chosen() { return [...$('dxSendDocs').querySelectorAll('input:checked')].map(i => tById(i.dataset.t)); }
   function renderOfferFields() {
     const ts = chosen();
     const fields = []; ts.forEach(t => (t.employer_fields || []).forEach(f => { if (!fields.find(x => x.key === f.key)) fields.push(f); }));
-    const emp = sending.emp;
+    const emp = sending.emp, group = sending.group;
     const keep = {}; $('dxOffer').querySelectorAll('[data-k]').forEach(i => { keep[i.dataset.k] = i.value; });
     let shared = {}; try { shared = JSON.parse(localStorage.getItem('tc.sendShared') || '{}'); } catch (e) {}
     SHARED_KEYS.forEach(k => { if (keep[k] == null && shared[k]) keep[k] = shared[k]; });
-    $('dxOffer').innerHTML = fields.length ? '<h4>Details for ' + esc(emp.display_name) + '</h4>' + fields.map(f => {
-      const v = keep[f.key] != null ? keep[f.key] : (f.fromEmployee ? (emp[f.fromEmployee] || '') : (f.default || ''));
+    if (!shared.written_agreement && keep.written_agreement == null) keep.written_agreement = 'Yes, the Offer Letter, and it contains all rates and bases of pay';
+    if (!shared.phone && keep.phone == null) keep.phone = '(562) 928-1341'; // hospital main line
+    if (!shared.sick_leave && keep.sick_leave == null) keep.sick_leave = 'Employer provides no less than 40 hours (or 5 days) of paid sick leave at the beginning of each 12-month period'; // owner chose front-load 12/5
+    const rec = emp ? fromRecord(emp) : {};
+    const shown = group ? fields.filter(f => !PER_EMP_KEYS.includes(f.key)) : fields;
+    const perNote = group && fields.some(f => PER_EMP_KEYS.includes(f.key))
+      ? '<p class="muted">Position, pay rate, overtime rate and classification are filled in from each employee\'s record: ' +
+        group.map(e => { const r = fromRecord(e); return esc(e.display_name) + ' (' + esc(r.position || 'no position') + ', ' + esc(r.pay_rate || 'no pay rate') + ')'; }).join('; ') + '.</p>' : '';
+    $('dxOffer').innerHTML = fields.length ? '<h4>Details' + (emp ? ' for ' + esc(emp.display_name) : ' (same for everyone)') + '</h4>' + perNote + shown.map(f => {
+      const v = keep[f.key] != null ? keep[f.key] : (rec[f.key] != null && rec[f.key] !== '' ? rec[f.key] : (f.fromEmployee && emp ? (emp[f.fromEmployee] || '') : (f.default || '')));
       const inp = f.type === 'choice'
         ? `<select data-k="${f.key}"><option value=""></option>${f.options.map(o => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`
         : `<input data-k="${f.key}" value="${esc(v)}">`;
@@ -148,13 +177,25 @@
     if (needSig && !ownSig.hasInk()) return err('Sign as the employer in the box.');
     const png = needSig ? ownSig.png() : null;
     if (png && $('dxSigSave').checked) { try { localStorage.setItem('tc.ownerSig', png); } catch (e) {} }
+    const targets = sending.group || [sending.emp];
+    if (sending.group) {
+      const perNeeded = ts.some(t => (t.employer_fields || []).some(f => PER_EMP_KEYS.includes(f.key)));
+      const missing = perNeeded ? targets.filter(e => { const r = fromRecord(e); return !r.position || !r.pay_rate; }) : [];
+      if (missing.length) return err('Add position and pay rate in the Employees tab first: ' + missing.map(e => e.display_name).join(', '));
+    }
     $('dxSendGo').disabled = true;
+    let sent = 0;
     try {
-      for (const t of ts) {
-        const ev = {}; (t.employer_fields || []).forEach(f => { ev[f.key] = vals[f.key]; });
-        const { error } = await sb.rpc('admin_assign_doc', { p_employee_id: sending.emp.id, p_template_id: t.id,
-          p_employer_values: ev, p_employer_signature: t.needs_employer_signature ? png : null, p_employer_signer: 'Sung-Do Pae, DVM, President' });
-        if (error) { err(t.title + ': ' + error.message); await load(); return; }
+      for (const e of targets) {
+        const rec = sending.group ? fromRecord(e) : {};
+        for (const t of ts) {
+          if (sending.group && (busyFor(e, t.id) || doneFor(e, t.code))) continue;
+          const ev = {}; (t.employer_fields || []).forEach(f => { ev[f.key] = rec[f.key] != null && sending.group ? rec[f.key] : vals[f.key]; });
+          const { error } = await sb.rpc('admin_assign_doc', { p_employee_id: e.id, p_template_id: t.id,
+            p_employer_values: ev, p_employer_signature: t.needs_employer_signature ? png : null, p_employer_signer: 'Sung-Do Pae, DVM, President' });
+          if (error) { err(e.display_name + ' / ' + t.title + ': ' + error.message + (sent ? ` (${sent} sent before this)` : '')); await load(); return; }
+          sent++;
+        }
       }
       $('dxSend').close(); load();
     } finally { $('dxSendGo').disabled = false; }
