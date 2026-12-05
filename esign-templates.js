@@ -225,7 +225,8 @@ window.ESIGN_TEMPLATES = [
    {
     "key": "phone",
     "label": "Hospital telephone",
-    "type": "text"
+    "type": "text",
+    "default": "(562) 928-1341"
    },
    {
     "key": "pay_rate",
