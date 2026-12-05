@@ -21,7 +21,7 @@ window.ESIGN_TEMPLATES = [
   "sort": 10,
   "employerSig": true,
   "title": "Offer Letter and At-Will Employment Acknowledgment",
-  "body": "\n<p><b>VZ Veterinary Service Inc, dba Firestone Animal Hospital</b><br>7539 Firestone Blvd, Downey, CA 90241</p>\n<p>Date: {{e:letter_date}}</p>\n<p>Dear {{employee_name}},</p>\n<p>VZ Veterinary Service Inc (\"the Company\"), which is taking over operation of Firestone Animal Hospital on December 3, 2026, is pleased to offer you employment on the terms below. This is a new employment relationship with the Company. Any matters from your prior employment with the previous owner, including final wages and unused vacation, are handled by the previous owner.</p>\n<table class=\"terms\">\n<tr><th>Position</th><td>{{e:position}}</td></tr>\n<tr><th>Reports to</th><td>Sung-Do Pae, DVM, Medical Director</td></tr>\n<tr><th>Start date</th><td>{{e:start_date}}</td></tr>\n<tr><th>Classification</th><td>{{e:classification}}</td></tr>\n<tr><th>Schedule</th><td>{{e:schedule}}; expected hours: {{e:expected_hours}}</td></tr>\n<tr><th>Pay rate</th><td>{{e:pay_rate}}</td></tr>\n<tr><th>Pay schedule</th><td>{{e:pay_schedule}}; regular payday: {{e:payday}}</td></tr>\n<tr><th>Overtime</th><td>Paid as required by California law</td></tr>\n<tr><th>Paid sick leave</th><td>Provided as required by California law; details in the Notice to Employee and handbook</td></tr>\n<tr><th>Vacation / PTO, holidays, benefits</th><td>{{e:benefits}}</td></tr>\n</table>\n<p>The California minimum wage is $16.90 per hour in 2026 and rises to $17.40 per hour on January 1, 2027. Your rate will always be at least the applicable minimum wage.</p>\n<p><b>At-will employment.</b> Your employment is at will. You or the Company may end it at any time, with or without cause or notice. Only a written agreement signed by the Company's President can change the at-will relationship.</p>\n<p><b>Conditions.</b> This offer depends on completing Form I-9 employment eligibility verification and signing the Confidentiality, Client Data &amp; EHR Use Agreement. If your role requires a license or permit (for example RVT registration or a Veterinary Assistant Controlled Substance Permit), you must keep it current.</p>\n<p>This letter, the Notice to Employee, and the Company's written policies are the terms of your employment. If they conflict with this letter, this letter controls on pay and position.</p>\n<p>We look forward to working with you.</p>\n<p>Sung-Do Pae, DVM, President, VZ Veterinary Service Inc</p>\n{{employer_signature}}\n<h3>Employee acceptance and acknowledgment</h3>\n<p><b>I accept this offer. I understand my employment is at will, as described above.</b></p>",
+  "body": "\n<p><b>VZ Veterinary Service Inc, dba Firestone Animal Hospital</b><br>7539 Firestone Blvd, Downey, CA 90241</p>\n<p>Date: {{e:letter_date}}</p>\n<p>Dear {{employee_name}},</p>\n<p>VZ Veterinary Service Inc (\"the Company\"), which is taking over operation of Firestone Animal Hospital, is pleased to offer you employment on the terms below. This is a new employment relationship with the Company. Any matters from your prior employment with the previous owner, including final wages and unused vacation, are handled by the previous owner.</p>\n<table class=\"terms\">\n<tr><th>Position</th><td>{{e:position}}</td></tr>\n<tr><th>Reports to</th><td>Sung-Do Pae, DVM, Medical Director</td></tr>\n<tr><th>Start date</th><td>{{e:start_date}}</td></tr>\n<tr><th>Classification</th><td>{{e:classification}}</td></tr>\n<tr><th>Schedule</th><td>{{e:schedule}}; expected hours: {{e:expected_hours}}</td></tr>\n<tr><th>Pay rate</th><td>{{e:pay_rate}}</td></tr>\n<tr><th>Pay schedule</th><td>{{e:pay_schedule}}; regular payday: {{e:payday}}</td></tr>\n<tr><th>Overtime</th><td>Paid as required by California law</td></tr>\n<tr><th>Paid sick leave</th><td>Provided as required by California law; details in the Notice to Employee and handbook</td></tr>\n<tr><th>Vacation / PTO, holidays, benefits</th><td>{{e:benefits}}</td></tr>\n</table>\n<p>The California minimum wage is $16.90 per hour in 2026 and rises to $17.40 per hour on January 1, 2027. Your rate will always be at least the applicable minimum wage.</p>\n<p><b>At-will employment.</b> Your employment is at will. You or the Company may end it at any time, with or without cause or notice. Only a written agreement signed by the Company's President can change the at-will relationship.</p>\n<p><b>Conditions.</b> This offer depends on completing Form I-9 employment eligibility verification and signing the Confidentiality, Client Data &amp; EHR Use Agreement. If your role requires a license or permit (for example RVT registration or a Veterinary Assistant Controlled Substance Permit), you must keep it current.</p>\n<p>This letter is not a contract of employment for any specific period of time, and nothing in it promises employment for a set term or limits termination to cause. Your pay, schedule, duties, and the Company's policies may change with notice as the law allows; your at-will status can change only as stated above. Your rate of pay and payday are also stated in the Notice to Employee (Labor Code 2810.5).</p>\n<p>We look forward to working with you.</p>\n<p>Sung-Do Pae, DVM, President, VZ Veterinary Service Inc</p>\n{{employer_signature}}\n<h3>Employee acceptance and acknowledgment</h3>\n<p><b>I accept this offer. I understand my employment is at will, as described above.</b></p>",
   "employerFields": [
    {
     "key": "position",
@@ -33,13 +33,13 @@ window.ESIGN_TEMPLATES = [
     "key": "start_date",
     "label": "Start date",
     "type": "text",
-    "default": "December 3, 2026"
+    "default": "December 7, 2026"
    },
    {
     "key": "letter_date",
     "label": "Letter date",
     "type": "text",
-    "default": "December 3, 2026"
+    "default": "December 7, 2026"
    },
    {
     "key": "classification",
@@ -208,6 +208,106 @@ window.ESIGN_TEMPLATES = [
   "sort": 40,
   "title": "Employee Handbook, Core Policies, and Acknowledgment",
   "body": "\n<h3>1. Employment basics, equal opportunity and harassment prevention</h3>\n<p><b>Welcome.</b> This handbook explains the core policies of VZ Veterinary Service Inc, dba Firestone Animal Hospital (\"the Hospital\"). It is not a contract. The Hospital may change these policies, and will tell you in writing when it does. Where California or federal law gives you more rights than this handbook, the law applies.</p>\n<p><b>At-will employment.</b> Employment is at will. You or the Hospital may end it at any time, with or without cause or notice. Only a written agreement signed by the Hospital's President can change this.</p>\n<p><b>Equal employment opportunity.</b> The Hospital does not discriminate in hiring, pay, promotion, discipline, or any other part of employment based on race, color, religion (including religious dress and grooming), sex, gender, gender identity or expression, sexual orientation, pregnancy, childbirth, breastfeeding or related conditions, national origin, ancestry, age (40 and over), physical or mental disability, medical condition, genetic information, marital status, military or veteran status, reproductive health decisions, or any other basis protected by law. The Hospital provides reasonable accommodation for disability, pregnancy, and religion, unless it causes undue hardship. Ask the President to start the process.</p>\n<p><b>Harassment, discrimination and retaliation are not allowed.</b> This includes conduct by coworkers, the President, clients, vendors, and visitors. Examples of prohibited conduct:</p>\n<ul>\n<li>Unwanted sexual advances, requests for sexual favors, or touching</li>\n<li>Sexual or offensive jokes, slurs, comments, images, texts, or social media posts</li>\n<li>Comments or treatment based on any protected characteristic above</li>\n<li>Threats, or treating someone worse because they made a complaint or took part in an investigation</li>\n</ul>\n<p><b>How to report.</b> You may report in writing or verbally to any of the following. You do not have to report to the person you are complaining about.</p>\n<ul>\n<li>Sung-Do Pae, DVM, President: [TO CONFIRM phone / email]</li>\n<li>An outside contact the Hospital designates: [TO CONFIRM, for example the Hospital's HR consultant or insurer HR line]</li>\n<li>The California Civil Rights Department (CRD) or the U.S. Equal Employment Opportunity Commission (EEOC)</li>\n</ul>\n<p><b>What happens next.</b> The Hospital will respond promptly, investigate fairly and as confidentially as possible, and keep you informed. If misconduct is found, the Hospital will take appropriate action. No one will be punished for making a good-faith complaint or helping with an investigation.</p>\n<p><b>Training.</b> Every employee completes sexual harassment prevention training within 6 months of hire and every 2 years: 1 hour for staff and 2 hours for supervisors.</p>\n\n<h3>2. Pay, hours and breaks</h3>\n<p><b>Workweek and pay.</b> The workweek runs [TO CONFIRM, e.g. Sunday 12:00 AM to Saturday 11:59 PM]. Employees are paid [TO CONFIRM weekly / biweekly / semi-monthly] on [TO CONFIRM payday]. Your pay stub lists your hours, rates, deductions, and sick leave balance. Report any pay error to the President right away; it will be corrected promptly.</p>\n<p><b>Timekeeping (non-exempt employees).</b></p>\n<ul>\n<li>Record your actual start time, meal breaks, and end time every day using the time clock on the front-desk iPad.</li>\n<li>Do not work \"off the clock\", including before clocking in, after clocking out, or by phone or text from home. All time worked is paid.</li>\n<li>Never record time for another employee or change a time record without approval. Errors are fixed by the President with your sign-off.</li>\n</ul>\n<p><b>Overtime.</b> Non-exempt employees are paid 1.5 times the regular rate for hours over 8 in a workday (up to 12) and over 40 in a workweek, and for the first 8 hours on the seventh consecutive day of work in a workweek. Double the regular rate is paid for hours over 12 in a workday and for hours over 8 on the seventh consecutive day. Overtime should be approved in advance when possible, but all overtime worked is paid, approved or not.</p>\n<p><b>Meal breaks.</b></p>\n<ul>\n<li>If you work more than 5 hours, you get an unpaid, uninterrupted 30-minute meal break that starts before the end of your 5th hour.</li>\n<li>If you work more than 10 hours, you get a second 30-minute meal break before the end of your 10th hour.</li>\n<li>During a meal break you are relieved of all duty and may leave the premises.</li>\n<li>If your total work period is no more than 6 hours, the first meal break may be waived by mutual consent. If you work no more than 12 hours, the second meal break may be waived by mutual consent, but only if the first was not waived. Waivers are put in writing.</li>\n</ul>\n<p><b>Rest breaks.</b> You get a paid 10-minute rest break for every 4 hours worked or major fraction of 4 hours, taken near the middle of each work period when practical. More than 2 hours counts as a major fraction. No rest break is required if you work less than 3.5 hours in a day.</p>\n<p><b>Missed breaks.</b> If you miss, shorten, or are interrupted during a meal or rest break, record it and tell the President. The Hospital will pay one extra hour at your regular rate for each workday a meal break is not provided, and one extra hour for each workday a rest break is not provided. No one may pressure you to skip a break.</p>\n<p><b>Minimum wage.</b> You will always be paid at least the applicable minimum wage: $16.90 per hour in 2026 and $17.40 per hour from January 1, 2027.</p>\n\n<h3>3. Sick leave, lactation, safety and conduct</h3>\n<p><b>Paid sick leave.</b> You receive paid sick leave as California law requires. Method: [TO CONFIRM accrual or front-load]. You may use it for your own illness, injury, or preventive care, or for a family member's, and for purposes related to domestic violence, sexual assault, or stalking. Give reasonable advance notice when the need is foreseeable, and otherwise as soon as practical. The Hospital will not ask for the medical reason or retaliate for lawful use. You may use at least 40 hours or 5 days of paid sick leave per year, whichever is more. Under accrual, you earn 1 hour for every 30 hours worked. You may begin using sick leave after your 90th day of employment. Unused accrued leave carries over to the next year, up to a cap of 80 hours or 10 days, whichever is more. Your available balance is shown on your pay stub or a written notice each payday. How sick leave earned with the previous owner is handled: [TO CONFIRM; the safe choice is to honor each employee's unused balance].</p>\n<p><b>Lactation.</b> You may take break time to express milk, and the Hospital will provide a private space, other than a restroom, near your work area with a place to sit, a surface, and access to electricity and a sink and refrigerator nearby. Ask the President for an accommodation; the Hospital will respond in writing if it cannot provide one. On request, the Hospital will designate a private room with a door that locks, such as the President's office, for this use; while it is being used for lactation, that use comes first. You have the right to file a complaint with the California Labor Commissioner if you believe your lactation rights were violated.</p>\n<p><b>Safety.</b></p>\n<ul>\n<li>Follow the Injury and Illness Prevention Program and Workplace Violence Prevention Plan.</li>\n<li>Report every injury, bite, scratch, needle stick, or exposure to the President right away, even if it seems minor.</li>\n<li>Use protective equipment, including radiation shielding and dosimeters, as instructed.</li>\n<li>You will not be punished for reporting a safety concern or an injury.</li>\n</ul>\n<p><b>Controlled substances.</b> Only licensed staff, or assistants with a valid Veterinary Assistant Controlled Substance Permit designated by a veterinarian, may handle controlled substances. Follow the controlled substance SOP. Report any loss or discrepancy immediately.</p>\n<p><b>Scope of work.</b> RVTs and assistants may not perform surgery, diagnose, give a prognosis, or prescribe. Do only the tasks you are trained and permitted to do. RVTs, assistants, and permit holders wear a name tag in 18-point type in public areas.</p>\n<p><b>Confidentiality.</b> Follow the Confidentiality, Client Data &amp; EHR Use Agreement. Nothing in this handbook stops you from discussing your own pay or working conditions, or from contacting a government agency.</p>\n<p><b>Conduct.</b> Treat clients, patients, and coworkers with respect. Examples of serious misconduct include theft, falsifying records, drug or alcohol impairment at work, animal mistreatment, violence or threats, and breaking confidentiality. The Hospital may take any action it considers appropriate, up to termination.</p>\n\n<h3>4. Handbook acknowledgment</h3>\n<p><b>I received the Employee Handbook, Core Policies of VZ Veterinary Service Inc, dba Firestone Animal Hospital. I understand that I should read it and ask the President about anything I do not understand. I understand it is not a contract, that my employment is at will, and that the Hospital may change its policies with written notice. I know how to report harassment, discrimination, retaliation, safety concerns, and pay errors.</b></p>"
+ },
+ {
+  "code": "NOTICE",
+  "sort": 15,
+  "consent": false,
+  "employerSig": true,
+  "title": "Notice to Employee (Labor Code Section 2810.5)",
+  "employerFields": [
+   {
+    "key": "start_date",
+    "label": "Start date",
+    "type": "text",
+    "default": "December 7, 2026"
+   },
+   {
+    "key": "phone",
+    "label": "Hospital telephone",
+    "type": "text"
+   },
+   {
+    "key": "pay_rate",
+    "label": "Rate(s) of pay (e.g. $21.00 per hour)",
+    "type": "text"
+   },
+   {
+    "key": "rate_by",
+    "label": "Rate by",
+    "type": "choice",
+    "options": [
+     "Hour",
+     "Salary",
+     "Shift",
+     "Day",
+     "Week",
+     "Other"
+    ]
+   },
+   {
+    "key": "ot_rate",
+    "label": "Overtime rate(s) of pay (e.g. $31.50 per hour; double time $42.00 per hour)",
+    "type": "text"
+   },
+   {
+    "key": "written_agreement",
+    "label": "Written agreement on rates",
+    "type": "choice",
+    "options": [
+     "Yes, the Offer Letter, and it contains all rates and bases of pay",
+     "No"
+    ]
+   },
+   {
+    "key": "allowances",
+    "label": "Meal or lodging allowances claimed as part of minimum wage",
+    "type": "text",
+    "default": "None"
+   },
+   {
+    "key": "payday",
+    "label": "Regular payday (e.g. every other Friday)",
+    "type": "text"
+   },
+   {
+    "key": "wc_carrier",
+    "label": "Workers' comp insurance carrier name",
+    "type": "text"
+   },
+   {
+    "key": "wc_address",
+    "label": "Workers' comp carrier address",
+    "type": "text"
+   },
+   {
+    "key": "wc_phone",
+    "label": "Workers' comp carrier telephone",
+    "type": "text"
+   },
+   {
+    "key": "wc_policy",
+    "label": "Workers' comp policy number",
+    "type": "text"
+   },
+   {
+    "key": "sick_leave",
+    "label": "Paid sick leave (check one)",
+    "type": "choice",
+    "options": [
+     "Accrues paid sick leave only pursuant to the minimum requirements stated in Labor Code §245 et seq. with no other employer policy providing additional or different terms",
+     "Accrues paid sick leave pursuant to the employer's policy which satisfies or exceeds the accrual, carryover, and use requirements of Labor Code §246",
+     "Employer provides no less than 40 hours (or 5 days) of paid sick leave at the beginning of each 12-month period"
+    ]
+   },
+   {
+    "key": "disaster",
+    "label": "State or federal emergency/disaster declaration for Los Angeles County issued within 30 days before the start date that may affect health and safety",
+    "type": "text",
+    "default": "None"
+   }
+  ],
+  "body": "\n<p style=\"text-align:center\"><b>NOTICE TO EMPLOYEE</b><br>Labor Code section 2810.5</p>\n<h3>Employee</h3>\n<p>Employee name: <b>{{employee_name}}</b><br>Start date: {{e:start_date}}</p>\n<h3>Employer</h3>\n<p>Legal name of hiring employer: <b>VZ Veterinary Service Inc</b><br>\nIs the hiring employer a staffing agency/business (temporary services agency, employee leasing company, or PEO)? <b>No</b><br>\nOther names the business uses (DBA): Firestone Animal Hospital<br>\nPhysical address of main office: 7539 Firestone Blvd, Downey, CA 90241<br>\nMailing address: same as above<br>\nTelephone: {{e:phone}}</p>\n<h3>Wage information</h3>\n<p>Rate(s) of pay: {{e:pay_rate}} &nbsp; Rate by: {{e:rate_by}}<br>\nOvertime rate(s) of pay: {{e:ot_rate}}<br>\nDoes a written agreement exist providing the rate(s) of pay? {{e:written_agreement}}<br>\nAllowances taken toward minimum wage (meals, lodging): {{e:allowances}}. (Note: Your signature on this notice does not constitute a \"voluntary written agreement\" as required under the law between the employer and employee in order to credit any meals or lodging against the minimum wage.)<br>\nRegular payday: {{e:payday}}</p>\n<h3>Workers' compensation</h3>\n<p>Insurance carrier: {{e:wc_carrier}}<br>Address: {{e:wc_address}}<br>Telephone: {{e:wc_phone}}<br>Policy number: {{e:wc_policy}}</p>\n<h3>Paid sick leave</h3>\n<p>Unless exempt, the employee identified on this notice is entitled to minimum requirements for paid sick leave under state law, which provides that an employee: may accrue paid sick leave and may request and use up to 5 days or 40 hours of accrued paid sick leave per year; may not be terminated or retaliated against for using or requesting the use of accrued paid sick leave; and has the right to file a complaint against an employer who retaliates or discriminates against an employee for requesting or using accrued sick days, for opposing any practice prohibited by state law, for filing a complaint with the Labor Commissioner, for alleging a violation of state law, cooperating in an investigation or prosecution of an alleged violation, or opposing any policy or practice prohibited by state law.</p>\n<p>The employee identified on this notice: <b>{{e:sick_leave}}</b>.</p>\n<h3>Emergency or disaster disclosure</h3>\n<p>State or federal emergency or disaster declaration applicable to the county where the employee will work, issued within 30 days before the first day of employment, that may affect the employee's health and safety during employment: {{e:disaster}}</p>\n<h3>Acknowledgement of receipt</h3>\n<p>Employer representative: Sung-Do Pae, DVM, President</p>\n{{employer_signature}}\n<p>Labor Code section 2810.5(b) requires that the employer notify you in writing of any changes to the information set forth in this notice within seven calendar days after the time of the changes, unless one of the following applies: (a) all changes are reflected on a timely wage statement furnished in accordance with Labor Code section 226; or (b) notice of all changes is provided in another writing required by law within seven days of the changes.</p>\n<p>This notice is based on the Labor Commissioner's template (DLSE-NTE, rev. 11/2023). You may ask for a paper copy at any time.</p>\n<h3>Employee acknowledgement</h3>\n<p><b>I received this Notice to Employee. The employee's signature on this notice merely constitutes acknowledgement of receipt.</b></p>"
  },
  {
   "code": "RECEIPT",

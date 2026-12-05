@@ -111,13 +111,17 @@
     $('dxSend').showModal();
     setTimeout(() => ownSig.reset(), 50);
   }
+  // Hospital-wide values (same for every employee) are remembered on this computer after a send.
+  const SHARED_KEYS = ['phone', 'payday', 'pay_schedule', 'wc_carrier', 'wc_address', 'wc_phone', 'wc_policy', 'sick_leave', 'disaster', 'benefits'];
   function chosen() { return [...$('dxSendDocs').querySelectorAll('input:checked')].map(i => tById(i.dataset.t)); }
   function renderOfferFields() {
     const ts = chosen();
     const fields = []; ts.forEach(t => (t.employer_fields || []).forEach(f => { if (!fields.find(x => x.key === f.key)) fields.push(f); }));
     const emp = sending.emp;
     const keep = {}; $('dxOffer').querySelectorAll('[data-k]').forEach(i => { keep[i.dataset.k] = i.value; });
-    $('dxOffer').innerHTML = fields.length ? '<h4>Offer details for ' + esc(emp.display_name) + '</h4>' + fields.map(f => {
+    let shared = {}; try { shared = JSON.parse(localStorage.getItem('tc.sendShared') || '{}'); } catch (e) {}
+    SHARED_KEYS.forEach(k => { if (keep[k] == null && shared[k]) keep[k] = shared[k]; });
+    $('dxOffer').innerHTML = fields.length ? '<h4>Details for ' + esc(emp.display_name) + '</h4>' + fields.map(f => {
       const v = keep[f.key] != null ? keep[f.key] : (f.fromEmployee ? (emp[f.fromEmployee] || '') : (f.default || ''));
       const inp = f.type === 'choice'
         ? `<select data-k="${f.key}"><option value=""></option>${f.options.map(o => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`
@@ -137,6 +141,7 @@
     const ts = chosen(); const err = m => { $('dxSendErr').textContent = m; };
     if (!ts.length) return err('Choose at least one document.');
     const vals = {}; $('dxOffer').querySelectorAll('[data-k]').forEach(i => { vals[i.dataset.k] = i.value.trim(); });
+    try { const sh = {}; SHARED_KEYS.forEach(k => { if (vals[k]) sh[k] = vals[k]; }); localStorage.setItem('tc.sendShared', JSON.stringify(sh)); } catch (e) {}
     const empty = Object.entries(vals).find(([k, v]) => !v);
     if (empty) return err('Fill in every offer detail.');
     const needSig = ts.some(t => t.needs_employer_signature);
