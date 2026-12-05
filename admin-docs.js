@@ -144,6 +144,7 @@
     SHARED_KEYS.forEach(k => { if (keep[k] == null && shared[k]) keep[k] = shared[k]; });
     if (!shared.written_agreement && keep.written_agreement == null) keep.written_agreement = 'Yes, the Offer Letter, and it contains all rates and bases of pay';
     if (!shared.phone && keep.phone == null) keep.phone = '(562) 928-1341'; // hospital main line
+    if (!shared.sick_leave && keep.sick_leave == null) keep.sick_leave = 'Employer provides no less than 40 hours (or 5 days) of paid sick leave at the beginning of each 12-month period'; // owner chose front-load 12/5
     const rec = emp ? fromRecord(emp) : {};
     const shown = group ? fields.filter(f => !PER_EMP_KEYS.includes(f.key)) : fields;
     const perNote = group && fields.some(f => PER_EMP_KEYS.includes(f.key))
