@@ -168,3 +168,7 @@ dialog input,dialog select,dialog textarea{width:100%}
   .a-nav{display:grid;grid-template-columns:1fr 1fr;width:100%}.a-nav button{padding:8px 10px}
   th,td{white-space:nowrap}
 }
+
+.k-docs-offer{margin-top:20px;padding:16px;border-radius:14px;background:#fff7e6;border:1px solid #f0c36d;text-align:center}
+.k-docs-actions{display:flex;gap:12px;justify-content:center;margin-top:10px}
+.k-docs-actions button{font-size:1.1rem;padding:12px 22px}
