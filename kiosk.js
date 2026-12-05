@@ -242,7 +242,8 @@
       LS.set('employees', employees);
       done(item.kind, res.punched_at, false);
       refreshEmployees();
-      checkReview(sel.emp, item.pin);
+      const who = sel.emp;
+      checkReview(who, item.pin).then(shown => { if (!shown && item.kind === 'in') checkDocs(who, item.pin); });
     } finally { submitting = false; }
   }
   /* ---------- first clock-in: replace the starting PIN ---------- */
@@ -295,6 +296,7 @@
     $('doneMsg').innerHTML = `<div class="k-check">${offline ? '!' : '✓'}</div><div class="k-done-name">${esc(sel.emp.display_name)}</div><div>${DONE[kind][0]} · ${DONE[kind][1]}</div><div class="k-done-time">${TC.laTime12(at)}</div>`;
     $('doneSub').textContent = offline ? 'Saved on this iPad (no internet). It will be sent automatically. · Guardado en el iPad, se enviará automáticamente.' : '';
     $('doneMsg').className = 'k-done ' + (offline ? 'warn' : 'ok');
+    $('doneDocs').classList.add('hidden');
     show('vDone');
     clearTimeout(doneTimer);
     doneTimer = setTimeout(home, offline ? 5000 : 3000);
@@ -306,12 +308,34 @@
   async function checkReview(emp, empPin) {
     let res;
     try { res = await rpc('kiosk_review_get', { p_kiosk_key: kioskKey, p_employee_id: emp.id, p_pin: empPin, p_device: deviceLabel }); }
-    catch (e) { return; }
-    if (!res || !res.ok || !res.pending) return;
-    if (!sel || sel.emp !== emp || $('vDone').classList.contains('hidden')) return; // moved on already
+    catch (e) { return false; }
+    if (!res || !res.ok || !res.pending) return false;
+    if (!sel || sel.emp !== emp || $('vDone').classList.contains('hidden')) return false; // moved on already
     clearTimeout(doneTimer);
     review = { emp, pin: empPin, req: res, status: null };
     setTimeout(() => openReview(), 1800);
+    return true;
+  }
+
+  /* ---------- documents waiting: offer them right after clocking in (never blocks the punch) ---------- */
+  async function checkDocs(emp, empPin) {
+    let res;
+    try { res = await rpc('kiosk_docs_get', { p_kiosk_key: kioskKey, p_employee_id: emp.id, p_pin: empPin, p_device: deviceLabel }); }
+    catch (e) { return; }
+    if (!res || !res.ok || !res.pending || !res.pending.length) return;
+    if (['declined', 'withdrawn'].includes(res.consent && res.consent.state)) return; // chose paper
+    if (!sel || sel.emp !== emp || $('vDone').classList.contains('hidden')) return;
+    clearTimeout(doneTimer);
+    const n = res.pending.length;
+    $('doneDocs').innerHTML = `<p><b>You have ${n} document${n > 1 ? 's' : ''} to sign.</b> You are on the clock while you read and sign.<br>Tiene ${n} documento${n > 1 ? 's' : ''} por firmar. Se le paga el tiempo que use.</p>` +
+      '<div class="k-docs-actions"><button class="primary" id="docsNow">Sign now · Firmar ahora</button><button id="docsLater">Later · Después</button></div>';
+    $('doneDocs').classList.remove('hidden');
+    $('docsLater').onclick = () => { $('doneDocs').classList.add('hidden'); home(); };
+    $('docsNow').onclick = () => {
+      try { sessionStorage.setItem('tc.docsHandoff', JSON.stringify({ id: emp.id, name: emp.display_name, pin: empPin, at: Date.now() })); } catch (e) {}
+      location.href = 'docs.html';
+    };
+    doneTimer = setTimeout(() => { $('doneDocs').classList.add('hidden'); home(); }, 30000);
   }
   const md = d => { const [y, m, dd] = d.split('-'); return `${+m}/${+dd}`; };
   const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];

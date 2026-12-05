@@ -265,6 +265,11 @@
   $('device').textContent = deviceLabel;
   $('pinCancel').onclick = home;
   buildPad();
-  if (!kioskKey) show('vSetup'); else home();
+  // Coming straight from a clock-in ("Sign now"): skip name + PIN once, within 2 minutes.
+  let hand = null;
+  try { hand = JSON.parse(sessionStorage.getItem('tc.docsHandoff') || 'null'); sessionStorage.removeItem('tc.docsHandoff'); } catch (e) {}
+  if (!kioskKey) show('vSetup');
+  else if (hand && Date.now() - hand.at < 120000) { home(); pinEmp = { id: hand.id, display_name: hand.name }; pin = hand.pin; $('pinTitle').textContent = hand.name; show('vPin'); login(); }
+  else home();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
