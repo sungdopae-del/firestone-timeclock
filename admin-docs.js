@@ -128,23 +128,23 @@
     }).join('');
     $('dxSendDocs').querySelectorAll('input').forEach(i => i.onchange = renderOfferFields);
     $('dxSendErr').textContent = '';
+    $('dxOffer').innerHTML = ''; // start from template defaults, not the last send
     renderOfferFields();
     $('dxSend').showModal();
     setTimeout(() => ownSig.reset(), 50);
   }
-  // Hospital-wide values (same for every employee) are remembered on this computer after a send.
-  const SHARED_KEYS = ['start_date', 'letter_date', 'schedule', 'expected_hours', 'written_agreement', 'allowances', 'phone', 'payday', 'pay_schedule', 'wc_carrier', 'wc_address', 'wc_phone', 'wc_policy', 'sick_leave', 'disaster', 'benefits'];
   function chosen() { return [...$('dxSendDocs').querySelectorAll('input:checked')].map(i => tById(i.dataset.t)); }
   function renderOfferFields() {
     const ts = chosen();
     const fields = []; ts.forEach(t => (t.employer_fields || []).forEach(f => { if (!fields.find(x => x.key === f.key)) fields.push(f); }));
     const emp = sending.emp, group = sending.group;
     const keep = {}; $('dxOffer').querySelectorAll('[data-k]').forEach(i => { keep[i.dataset.k] = i.value; });
-    let shared = {}; try { shared = JSON.parse(localStorage.getItem('tc.sendShared') || '{}'); } catch (e) {}
-    SHARED_KEYS.forEach(k => { if (keep[k] == null && shared[k]) keep[k] = shared[k]; });
-    if (!shared.written_agreement && keep.written_agreement == null) keep.written_agreement = 'Yes, the Offer Letter, and it contains all rates and bases of pay';
-    if (!shared.phone && keep.phone == null) keep.phone = '(562) 928-1341'; // hospital main line
-    if (!shared.sick_leave && keep.sick_leave == null) keep.sick_leave = 'Employer provides no less than 40 hours (or 5 days) of paid sick leave at the beginning of each 12-month period'; // owner chose front-load 12/5
+    // Values are no longer remembered between sends (old test values kept coming back); the
+    // template defaults below are the source. Schedule and expected hours are typed each time.
+    try { localStorage.removeItem('tc.sendShared'); } catch (e) {}
+    if (keep.written_agreement == null) keep.written_agreement = 'Yes, the Offer Letter, and it contains all rates and bases of pay';
+    if (keep.phone == null) keep.phone = '(562) 928-1341'; // hospital main line
+    if (keep.sick_leave == null) keep.sick_leave = 'Employer provides no less than 40 hours (or 5 days) of paid sick leave at the beginning of each 12-month period'; // owner chose front-load 12/5
     const rec = emp ? fromRecord(emp) : {};
     const shown = group ? fields.filter(f => !PER_EMP_KEYS.includes(f.key)) : fields;
     const perNote = group && fields.some(f => PER_EMP_KEYS.includes(f.key))
@@ -170,7 +170,6 @@
     const ts = chosen(); const err = m => { $('dxSendErr').textContent = m; };
     if (!ts.length) return err('Choose at least one document.');
     const vals = {}; $('dxOffer').querySelectorAll('[data-k]').forEach(i => { vals[i.dataset.k] = i.value.trim(); });
-    try { const sh = {}; SHARED_KEYS.forEach(k => { if (vals[k]) sh[k] = vals[k]; }); localStorage.setItem('tc.sendShared', JSON.stringify(sh)); } catch (e) {}
     const empty = Object.entries(vals).find(([k, v]) => !v);
     if (empty) return err('Fill in every offer detail.');
     const needSig = ts.some(t => t.needs_employer_signature);
