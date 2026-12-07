@@ -13,7 +13,9 @@
   const ERR = {
     WRONG_PIN: 'Wrong PIN · PIN incorrecto',
     LOCKED: 'Too many wrong PINs. Wait 15 minutes or tell the owner. · Demasiados intentos. Espere 15 minutos.',
-    MUST_CHANGE_PIN: 'First set your own PIN: go back and clock in on the time clock, then come back here. · Primero cree su propio PIN: regrese y marque su entrada en el reloj, luego vuelva aquí.',
+    WEAK_PIN: 'Too easy to guess (like 1111 or 1234). Pick another. · Muy fácil (como 1111 o 1234). Elija otro.',
+    SAME_PIN: 'Pick a PIN different from the starting PIN. · Elija un PIN distinto al inicial.',
+    PIN_MISMATCH: 'The two PINs did not match. Start again. · Los PIN no coinciden. Empiece de nuevo.',
     EMPLOYEE_NOT_FOUND: 'Name not active. Tell the owner. · Avise al dueño.',
     KIOSK_KEY_INVALID: 'This iPad is not set up. Tell the owner. · Avise al dueño.',
     NEED_CONSENT: 'Please sign the electronic-records consent first. · Firme primero el consentimiento.',
@@ -66,13 +68,43 @@
   async function refreshEmployees() {
     try { employees = await rpc('kiosk_employees', { p_kiosk_key: kioskKey }); if (!$('vNames').classList.contains('hidden')) renderNames(); } catch (e) {}
   }
-  function askPin(emp) { pinEmp = emp; pin = ''; $('pinTitle').textContent = emp.display_name; $('pinErr').textContent = ''; renderPin(); show('vPin'); }
+  const PIN_HELP = 'Enter your PIN · Ingrese su PIN';
+  function askPin(emp) { pinEmp = emp; pin = ''; chg = null; $('pinTitle').textContent = emp.display_name; $('pinHelp').textContent = PIN_HELP; $('pinErr').textContent = ''; renderPin(); show('vPin'); }
+  /* ---------- first time: replace the starting PIN here (no clock-in needed) ---------- */
+  let chg = null; // { old, first }
+  function weakPin(p) {
+    if (!/^\d{4,6}$/.test(p) || /^(\d)\1+$/.test(p)) return true;
+    const d = [...p].map(Number);
+    return d.every((x, i) => i === 0 || x === d[i - 1] + 1) || d.every((x, i) => i === 0 || x === d[i - 1] - 1);
+  }
+  function chgStep(help, err) { pin = ''; renderPin(); $('pinHelp').textContent = help; $('pinErr').textContent = err || ''; }
+  const CHOOSE = 'First time: choose your own PIN (4–6 digits). You will use it for the time clock too. · Primera vez: elija su propio PIN (4–6 dígitos). También lo usará en el reloj.';
+  async function chgNext() {
+    if (busy || pin.length < 4) return;
+    if (!chg.first) {
+      if (weakPin(pin)) return chgStep(CHOOSE, ERR.WEAK_PIN);
+      if (pin === chg.old) return chgStep(CHOOSE, ERR.SAME_PIN);
+      chg.first = pin;
+      return chgStep('Enter the same PIN again to confirm. · Ingrese el mismo PIN otra vez.');
+    }
+    if (pin !== chg.first) { chg.first = ''; return chgStep(CHOOSE, ERR.PIN_MISMATCH); }
+    busy = true; let res;
+    try { res = await rpc('kiosk_change_pin', { p_kiosk_key: kioskKey, p_employee_id: pinEmp.id, p_old_pin: chg.old, p_new_pin: pin, p_device: deviceLabel }); }
+    catch (e) { busy = false; chg.first = ''; return chgStep(CHOOSE, e.server ? 'Server error: ' + e.message : netErr); }
+    busy = false;
+    if (!res.ok) {
+      if (res.error === 'WRONG_PIN' || res.error === 'LOCKED') { const m = ERR[res.error]; askPin(pinEmp); $('pinErr').textContent = m; return; }
+      chg.first = ''; return chgStep(CHOOSE, ERR[res.error] || res.error);
+    }
+    chg = null; $('pinHelp').textContent = PIN_HELP;
+    login(); // pin now holds the new PIN
+  }
   function renderPin() { $('pinDots').innerHTML = Array.from({ length: Math.max(4, pin.length) }, (_, i) => `<span class="${i < pin.length ? 'on' : ''}"></span>`).join(''); }
   function buildPad() {
     $('pad').innerHTML = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', 'OK'].map(k => `<button data-k="${k}" class="${k === 'OK' ? 'primary' : k === '⌫' ? 'k-del' : ''}">${k}</button>`).join('');
     $('pad').querySelectorAll('button').forEach(b => b.onclick = () => {
       const k = b.dataset.k;
-      if (k === '⌫') pin = pin.slice(0, -1); else if (k === 'OK') return login(); else if (pin.length < 6) pin += k;
+      if (k === '⌫') pin = pin.slice(0, -1); else if (k === 'OK') return chg ? chgNext() : login(); else if (pin.length < 6) pin += k;
       renderPin();
     });
   }
@@ -81,6 +113,7 @@
     if (busy || pin.length < 4) return; busy = true;
     try {
       const res = await rpc('kiosk_docs_get', { p_kiosk_key: kioskKey, p_employee_id: pinEmp.id, p_pin: pin, p_device: deviceLabel });
+      if (!res.ok && res.error === 'MUST_CHANGE_PIN') { chg = { old: pin, first: '' }; chgStep(CHOOSE); return; }
       if (!res.ok) { pin = ''; renderPin(); $('pinErr').textContent = ERR[res.error] || res.error; return; }
       S = { emp: pinEmp, pin, data: res, done: [] };
       renderList();
