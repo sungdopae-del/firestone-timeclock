@@ -166,7 +166,17 @@
       `<label class="d-check"><input type="checkbox" name="${id}" value="${esc(o)}"> <span>${esc(o)}</span></label>`).join('') + '</fieldset>';
     if (f.type === 'choice') return `<fieldset class="d-fs"><legend>${esc(f.label)}${req}</legend><div class="d-pills">` + (f.options || []).map(o =>
       `<label class="d-pill"><input type="radio" name="${id}" value="${esc(o)}"><span>${esc(o)}</span></label>`).join('') + '</div></fieldset>';
-    const type = { tel: 'tel', email: 'email', date: 'date' }[f.type] || 'text';
+    if (f.type === 'date') { // English month/day/year menus (the iPad's own date picker follows its system language)
+      const M = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+      const y0 = new Date().getFullYear();
+      const opt = (v, t) => `<option value="${v}">${t}</option>`;
+      return `<fieldset class="d-fs"><legend>${esc(f.label)}${req}</legend><div class="d-date">` +
+        `<select id="${id}_m" aria-label="Month">${opt('', 'Month · Mes')}${M.map((m, i) => opt(String(i + 1).padStart(2, '0'), m)).join('')}</select>` +
+        `<select id="${id}_d" aria-label="Day">${opt('', 'Day · Día')}${Array.from({ length: 31 }, (_, i) => opt(String(i + 1).padStart(2, '0'), i + 1)).join('')}</select>` +
+        `<select id="${id}_y" aria-label="Year">${opt('', 'Year · Año')}${Array.from({ length: 85 }, (_, i) => opt(y0 - 14 - i, y0 - 14 - i)).join('')}</select>` +
+        `</div></fieldset>`;
+    }
+    const type = { tel: 'tel', email: 'email' }[f.type] || 'text';
     if (f.type === 'textarea') return `<label class="d-lbl">${esc(f.label)}${req}<textarea id="${id}" rows="2"></textarea></label>`;
     return `<label class="d-lbl">${esc(f.label)}${req}<input id="${id}" type="${type}" autocomplete="off"></label>`;
   }
@@ -177,6 +187,11 @@
       if (f.type === 'check') v[f.key] = $(id).checked ? 'yes' : '';
       else if (f.type === 'checks') v[f.key] = [...document.querySelectorAll(`input[name="${id}"]:checked`)].map(x => x.value).join('; ');
       else if (f.type === 'choice') { const c = document.querySelector(`input[name="${id}"]:checked`); v[f.key] = c ? c.value : ''; }
+      else if (f.type === 'date') {
+        const m = $(id + '_m').value, d = $(id + '_d').value, y = $(id + '_y').value;
+        const ok = m && d && y && new Date(+y, +m - 1, +d).getDate() === +d; // rejects e.g. February 31
+        v[f.key] = ok ? `${y}-${m}-${d}` : '';
+      }
       else v[f.key] = $(id).value.trim();
     }
     return v;
@@ -199,6 +214,10 @@
     setRead(false);
     show('vDoc');
     sig.reset();
+    // Same person, same visit: reuse the name and signature drawn on an earlier document.
+    // Each document still needs reading to the end and its own Sign tap.
+    $('sigReuseNote').classList.toggle('hidden', !S.sigPng);
+    if (S.sigPng) { $('typedName').value = S.sigName || ''; setTimeout(() => sig.load(S.sigPng), 30); }
     if (observer) observer.disconnect();
     observer = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) setRead(true); }, { threshold: 0 });
     observer.observe($('docEnd'));
@@ -208,7 +227,7 @@
     $('docSignBtn').disabled = !readEnd;
     $('scrollHint').classList.toggle('hidden', readEnd);
   }
-  $('sigClear').onclick = () => sig.reset();
+  $('sigClear').onclick = () => { sig.reset(); $('sigReuseNote').classList.add('hidden'); };
   $('docExit').onclick = () => { if (observer) observer.disconnect(); afterDoc(true); };
   $('docPaper').onclick = async () => {
     try {
@@ -237,6 +256,7 @@
         p_opened_at: openedAt, p_read_to_end: true, p_device: deviceLabel, p_user_agent: navigator.userAgent.slice(0, 300) });
       if (!res.ok) { err((ERR[res.error] || res.error)); return; }
       if (res.signature_id) S.done.push(res.signature_id);
+      S.sigPng = sig.png(); S.sigName = name;
       afterDoc(false);
     } catch (e) { err(e.server ? 'Server error: ' + e.message : netErr); }
     finally { signing = false; $('docSignBtn').disabled = !readEnd; }
@@ -290,7 +310,12 @@
     const up = () => { drawing = false; };
     c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
     window.addEventListener('resize', () => { if (!ink) reset(); });
-    return { reset, hasInk: () => ink, png: () => c.toDataURL('image/png') };
+    function load(src) {
+      reset(); const img = new Image();
+      img.onload = () => { const r = c.getBoundingClientRect(); ctx.drawImage(img, 0, 0, r.width, r.height); ink = true; };
+      img.src = src;
+    }
+    return { reset, load, hasInk: () => ink, png: () => c.toDataURL('image/png') };
   })();
 
   /* ---------- start ---------- */

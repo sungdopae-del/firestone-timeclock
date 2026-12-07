@@ -81,3 +81,5 @@ input,textarea{-webkit-user-select:text;user-select:text}
 .d-ownsig{width:100%;height:150px;display:block;background:#fbfcfd;border:2px dashed #c9d2dc;border-radius:12px;touch-action:none;margin:6px 0}
 .d-viewbody{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px;margin-top:10px;max-height:70vh;overflow:auto}
 .d-viewbody:empty{display:none}
+.d-date { display: flex; gap: 8px; flex-wrap: wrap; }
+.d-date select { flex: 1 1 120px; min-height: 48px; font-size: 18px; padding: 8px; border-radius: 10px; border: 1px solid #c8cdd3; background: #fff; color: #111; }
