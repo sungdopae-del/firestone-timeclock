@@ -172,3 +172,12 @@ dialog input,dialog select,dialog textarea{width:100%}
 .k-docs-offer{margin-top:20px;padding:16px;border-radius:14px;background:#fff7e6;border:1px solid #f0c36d;text-align:center}
 .k-docs-actions{display:flex;gap:12px;justify-content:center;margin-top:10px}
 .k-docs-actions button{font-size:1.1rem;padding:12px 22px}
+.k-hours{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px auto 8px;max-width:560px}
+.k-hours>div{background:#f3f5f8;border-radius:14px;padding:12px 8px;display:flex;flex-direction:column;gap:4px}
+.k-hours span{font-size:13px;color:var(--mute)}
+.k-hours b{font-size:24px;font-variant-numeric:tabular-nums}
+.k-hours .ot b{color:var(--warn,#b45309)}
+.k-meal-by{margin:12px auto 0;max-width:560px;background:#fff7e6;border:1px solid #f5d48a;border-radius:12px;padding:10px 14px;font-size:16px}
+.k-meal-by span{font-size:14px;color:var(--mute)}
+.k-hours-note{font-size:12px;color:var(--mute);margin-top:10px}
+@media (max-width:600px){.k-hours{grid-template-columns:1fr}}
