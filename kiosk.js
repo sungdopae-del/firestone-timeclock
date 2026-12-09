@@ -140,7 +140,12 @@
     if (!online) return '<span class="k-badge"><i></i>Offline</span>';
     const s = statusOf(emp);
     const since = withTime && emp.last_at && s !== 'out' ? `<span class="k-since">since ${TC.laTime12(emp.last_at)}</span>` : '';
-    if (s === 'in') return `<span class="k-badge in"><i></i>Working · Trabajando</span>${since}`;
+    if (s === 'in') {
+      // Shared screen: only how long this shift has been going (work time, finished meals taken out)
+      const w = emp.shift_start ? (Date.now() - new Date(emp.shift_start)) / 3600e3 - (emp.meal_minutes || 0) / 60 : null;
+      const dur = withTime && w != null && w >= 0 && w < 24 ? `<span class="k-since">${TC.hm(w)}</span>` : since;
+      return `<span class="k-badge in"><i></i>Working · Trabajando</span>${dur}`;
+    }
     if (s === 'meal') return `<span class="k-badge meal"><i></i>On meal · En comida</span>${since}`;
     return '<span class="k-badge"><i></i>Out · Fuera</span>';
   }
@@ -239,10 +244,12 @@
       }
       // update local status right away
       sel.emp.last_kind = item.kind; sel.emp.last_at = res.punched_at;
+      if (item.kind === 'in') { sel.emp.shift_start = res.punched_at; sel.emp.meal_minutes = 0; }
       LS.set('employees', employees);
       done(item.kind, res.punched_at, false);
       refreshEmployees();
       const who = sel.emp;
+      showMyHours(who, item.pin, item.kind, res.punched_at);
       checkReview(who, item.pin).then(shown => { if (!shown && item.kind === 'in') checkDocs(who, item.pin); });
     } finally { submitting = false; }
   }
@@ -297,11 +304,39 @@
     $('doneSub').textContent = offline ? 'Saved on this iPad (no internet). It will be sent automatically. · Guardado en el iPad, se enviará automáticamente.' : '';
     $('doneMsg').className = 'k-done ' + (offline ? 'warn' : 'ok');
     $('doneDocs').classList.add('hidden');
+    $('doneHours').innerHTML = '';
+    if (!offline && kind === 'in') $('doneHours').innerHTML = mealLine(new Date(+new Date(at) + 5 * 3600e3));
     show('vDone');
     clearTimeout(doneTimer);
     doneTimer = setTimeout(home, offline ? 5000 : 3000);
   }
   let doneTimer = null;
+
+  /* ---------- my hours: shown only to the person who just entered their PIN ---------- */
+  function mealLine(by) {
+    return `<div class="k-meal-by">🍽 If you work more than 5 hours, start your meal by <b>${TC.laTime12(by)}</b><br><span>Si trabaja más de 5 horas, empiece su comida antes de las <b>${TC.laTime12(by)}</b></span></div>`;
+  }
+  async function showMyHours(emp, empPin, kind, at) {
+    const now = new Date();
+    const per = TC.payPeriod(TC.laDate(now));
+    let res;
+    try { res = await rpc('kiosk_my_hours', { p_kiosk_key: kioskKey, p_employee_id: emp.id, p_pin: empPin,
+                                             p_from: TC.addDays(per.start, -1), p_to: per.end, p_device: deviceLabel }); }
+    catch (e) { return; }
+    if (!res || !res.ok || !sel || sel.emp !== emp || $('vDone').classList.contains('hidden')) return;
+    const h = TC.myHours(res.punches || [], now, per);
+    const md = d => { const [, m, dd] = d.split('-'); return `${+m}/${+dd}`; };
+    $('doneHours').innerHTML =
+      `<div class="k-hours">
+        <div><span>Today · Hoy</span><b>${TC.hm(h.today)}</b></div>
+        <div><span>Pay period ${md(per.start)}–${md(per.end)} · Periodo</span><b>${TC.hm(h.period)}</b></div>
+        <div class="${h.ot > 0 ? 'ot' : ''}"><span>Overtime · Horas extra</span><b>${TC.hm(h.ot)}</b></div>
+      </div>` +
+      (h.mealBy && kind !== 'out' ? mealLine(h.mealBy) : '') +
+      `<div class="k-hours-note">Estimate. Final hours are on your pay stub. · Estimado. Las horas finales están en su talón de pago.</div>`;
+    clearTimeout(doneTimer);
+    doneTimer = setTimeout(home, 9000);
+  }
 
   /* ---------- review & sign hours (before payroll) ---------- */
   let review = null;   // { emp, pin, req, status }
@@ -442,6 +477,7 @@
     const n = new Date();
     $('clock').textContent = n.toLocaleTimeString('en-US', { timeZone: TC.TZ, hour: 'numeric', minute: '2-digit' });
     $('today').textContent = n.toLocaleDateString('en-US', { timeZone: TC.TZ, weekday: 'long', month: 'long', day: 'numeric' });
+    if (n.getSeconds() === 0 && !$('vNames').classList.contains('hidden')) renderNames();
   }
   $('clinic').textContent = CFG.CLINIC_NAME || '';
   $('device').textContent = deviceLabel;

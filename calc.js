@@ -136,6 +136,55 @@
     return [header, ...rows].map(r => r.map(csvCell).join(',')).join('\n') + '\n';
   }
 
-  const api = { TZ, laDate, laTime, laTime12, laToDate, addDays, weekStart, buildShifts, dailyRows, toCsv, csvCell };
+  /* Biweekly pay periods, Sunday–Saturday. First period: 2026-12-06 to 2026-12-19. */
+  const PERIOD_ANCHOR = '2026-12-06';
+  function dayNum(dateStr) { const [y, m, d] = dateStr.split('-').map(Number); return Date.UTC(y, m - 1, d) / 864e5; }
+  function payPeriod(dateStr) {
+    const n = Math.floor((dayNum(dateStr) - dayNum(PERIOD_ANCHOR)) / 14);
+    const start = addDays(PERIOD_ANCHOR, n * 14);
+    return { start, end: addDays(start, 13) };
+  }
+
+  /* One employee's own hours for the kiosk (ESTIMATE).
+   * An open shift counts up to `now`. CA overtime: daily over 8 h (1.5x), over 12 h (2x);
+   * weekly: regular hours over 40 in a Sun–Sat workweek. (7th-day rule left to payroll.) */
+  function myHours(punches, now, period) {
+    now = new Date(now);
+    const ps = punches.filter(p => !p.voided).slice().sort((a, b) => new Date(a.punched_at) - new Date(b.punched_at));
+    const last = ps[ps.length - 1];
+    const open = last && last.kind !== 'out' && (now - new Date(last.punched_at)) <= 16 * H;
+    const extra = [];
+    if (open) {
+      if (last.kind === 'meal_start') extra.push({ kind: 'meal_end', punched_at: now.toISOString() });
+      extra.push({ kind: 'out', punched_at: now.toISOString() });
+    }
+    const { rows } = dailyRows(ps.concat(extra));
+    const today = laDate(now);
+    const inP = rows.filter(r => r.date >= period.start && r.date <= period.end);
+    const sum = (arr, f) => arr.reduce((a, r) => a + f(r), 0);
+    let weeklyOT = 0;
+    for (const ws of [period.start, addDays(period.start, 7)]) {
+      const we = addDays(ws, 6);
+      weeklyOT += Math.max(0, sum(inP.filter(r => r.date >= ws && r.date <= we), r => r.reg) - 40);
+    }
+    const t = rows.find(r => r.date === today);
+    // Meal deadline: end of the 5th hour after the current shift's clock-in, if no meal yet
+    let mealBy = null;
+    if (open) {
+      const sh = buildShifts(ps).shifts.slice(-1)[0];
+      if (sh && !sh.end && !sh.meals.length && last.kind !== 'meal_start') mealBy = new Date(+sh.start + 5 * H);
+    }
+    return {
+      open, today: t ? t.worked : 0, period: sum(inP, r => r.worked),
+      dailyOT: sum(inP, r => r.ot + r.dt), weeklyOT, ot: sum(inP, r => r.ot + r.dt) + weeklyOT, mealBy
+    };
+  }
+  function hm(hours) {
+    const m = Math.max(0, Math.round(hours * 60));
+    return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m`;
+  }
+
+  const api = { TZ, laDate, laTime, laTime12, laToDate, addDays, weekStart, buildShifts, dailyRows, toCsv, csvCell,
+                payPeriod, myHours, hm };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TC = api;
 })(typeof self !== 'undefined' ? self : this);
