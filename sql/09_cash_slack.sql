@@ -50,7 +50,7 @@ begin
     execute 'select net.http_post(url := $1, body := $2, headers := $3)'
       using 'https://slack.com/api/chat.postMessage',
             jsonb_build_object('channel', p_channel, 'text', p_text),
-            jsonb_build_object('Content-Type', 'application/json; charset=utf-8', 'Authorization', 'Bearer ' || v_tok);
+            jsonb_build_object('Content-Type', 'application/json', 'Authorization', 'Bearer ' || v_tok);
   exception when others then null;
   end;
 end $$;
