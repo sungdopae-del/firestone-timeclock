@@ -210,24 +210,35 @@
     return keep;
   }
 
+  function pullOf(keep) { const o = {}; for (const d of KEYS.concat('coins')) o[d] = Math.round(((+st.counts[d] || 0) - (+keep[d] || 0)) * 100) / 100; return o; }
+  function pullList(o) {
+    const li = BILLS.filter(d => o[d] > 0).map(d => `<li><b>${o[d]}</b> × $${d}</li>`).join('') + (o.coins > 0 ? `<li>Coins · Monedas <b>${money2(o.coins)}</b></li>` : '');
+    return li ? `<ul class="k-cash-pull">${li}</ul>` : '<p class="muted">Nothing to take out. · No hay que sacar nada.</p>';
+  }
   function viewKeep() {
     const F = (status && +status.float) || 200;
     const others = K.employees().filter(e => e.id !== st.emp.id);
-    shell(`Keep ${money(F)} in the drawer <span class="k-es">· Deje ${money(F)}</span>`,
-      `<p class="muted">Leave these bills in the drawer for tomorrow. Everything else goes in the deposit envelope. You can change the numbers.<br>Deje estos billetes en la caja para mañana. Lo demás va en el sobre de depósito.</p>
-       ${denomTable('cxKeep', st.keep, { max: st.counts })}
+    shell(`Take out these bills <span class="k-es">· Saque estos billetes</span>`,
+      `<div class="k-cash-env"><div class="k-cash-envno">Give to Dr. Pae · Entregar al Dr. Pae</div>
+         <div class="k-cash-envamt" id="cxPullAmt"></div><div id="cxPull"></div></div>
+       <p class="k-cash-lock">Everything else stays in the cash box (<b>${money(F)}</b>). Lock it.<br><span class="muted">Todo lo demás se queda en la caja (${money(F)}). Ciérrela con llave.</span></p>
        <div class="k-cash-sum" id="cxKeepSum"></div>
+       <details class="k-cash-witness"><summary>Change which bills stay in the box (optional) · Cambiar billetes (opcional)</summary>
+         <p class="muted" style="font-size:14px">Bills that stay in the box: · Billetes que se quedan:</p>
+         ${denomTable('cxKeep', st.keep, { max: st.counts })}</details>
        <details class="k-cash-witness" ${st.wit ? 'open' : ''}><summary>Second person counted with me (optional) · Otra persona contó conmigo (opcional)</summary>
          <div class="k-cash-form"><label>Name · Nombre<select id="cxWit"><option value="">—</option>${others.map(e => `<option value="${e.id}" ${st.wit === e.id ? 'selected' : ''}>${esc(e.display_name)}</option>`).join('')}</select></label>
          <label>Their PIN · Su PIN<input id="cxWitPin" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></label></div>
        </details>
        <div class="bad" id="cxErr">${st.err || ''}</div>`,
-      `<button id="cxBack">Back · Atrás</button><button class="primary" id="cxNext">Save · Guardar</button>`);
+      `<button id="cxBack">Back · Atrás</button><button class="primary" id="cxNext">Done, save · Listo, guardar</button>`);
     st.err = '';
     const sum = () => {
-      const k = total(st.keep), dep = total(st.counts) - k;
-      $('cxKeepSum').innerHTML = `<div><span>Stays in drawer · Queda</span><b class="${Math.abs(k - F) < 0.005 ? 'ok' : 'warn'}">${money2(k)}</b></div><div><span>Deposit envelope · Sobre</span><b>${money2(dep)}</b></div>` +
-        (Math.abs(k - F) >= 0.005 ? `<p class="warn">Not exactly ${money(F)}. Use the change bag (Change swap) or tell the owner. · No es exactamente ${money(F)}.</p>` : '');
+      const k = total(st.keep);
+      $('cxPullAmt').textContent = money2(total(st.counts) - k);
+      $('cxPull').innerHTML = pullList(pullOf(st.keep));
+      $('cxKeepSum').innerHTML = Math.abs(k - F) >= 0.005
+        ? `<p class="warn">The box would have ${money2(k)}, not ${money(F)}. Not enough small bills. Tell Dr. Pae. · La caja tendría ${money2(k)}, no ${money(F)}. Avise al Dr. Pae.</p>` : '';
     };
     wireDenoms('cxKeep', st.keep, sum, st.counts); sum();
     $('cxBack').onclick = () => { st.step = 'sales'; render(); };
@@ -284,15 +295,13 @@
         ? `<div class="k-done ok"><div class="k-check">✓</div><div>The drawer matches. · La caja cuadra.</div></div>`
         : `<div class="k-cash-alert ${flags.includes('short') || flags.includes('over') ? 'bad' : 'warn'}"><b>${v < 0 ? 'Short' : 'Over'} ${money2(Math.abs(v))}</b> · ${v < 0 ? 'Falta' : 'Sobra'} ${money2(Math.abs(v))}<br>${flags.includes('short') || flags.includes('over') ? 'Saved. The owner will be told. · Guardado. Se avisará al dueño.' : 'Small difference, saved. · Diferencia pequeña, guardado.'}</div>`;
       if (st.kind === 'close' && r.deposit_total > 0) {
-        const dc = r.deposit_counts || {};
-        const lines = BILLS.filter(d => dc[d] > 0).map(d => `<li>${dc[d]} × $${d}</li>`).join('') + (dc.coins > 0 ? `<li>Coins ${money2(dc.coins)}</li>` : '');
-        body += `<div class="k-cash-env"><div class="k-cash-envno">Envelope #${r.envelope_no}</div>
-          <div class="k-cash-envamt">${money2(r.deposit_total)}</div><ul>${lines}</ul>
-          <p>Write <b>#${r.envelope_no}</b>, <b>${money2(r.deposit_total)}</b>, today's date and your initials on the envelope. Seal it and put it in the safe.<br>
-          <span>Escriba #${r.envelope_no}, ${money2(r.deposit_total)}, la fecha y sus iniciales en el sobre. Ciérrelo y póngalo en la caja fuerte.</span></p></div>`;
-      } else if (st.kind === 'close') body += `<p class="muted">No deposit today. · Sin depósito hoy.</p>`;
+        body += `<div class="k-cash-env"><div class="k-cash-envno">Give to Dr. Pae · Entregar al Dr. Pae</div>
+          <div class="k-cash-envamt">${money2(r.deposit_total)}</div>${pullList(r.deposit_counts || {})}
+          <p>Put these in an envelope. Write <b>#${r.envelope_no}</b>, <b>${money2(r.deposit_total)}</b>, the date and your initials on it, and give it to Dr. Pae. Lock the cash box.<br>
+          <span>Póngalos en un sobre. Escriba #${r.envelope_no}, ${money2(r.deposit_total)}, la fecha y sus iniciales, y entréguelo al Dr. Pae. Cierre la caja con llave.</span></p></div>`;
+      } else if (st.kind === 'close') body += `<p class="muted">Nothing to take out today. Lock the cash box. · Nada que sacar hoy. Cierre la caja.</p>`;
       const low = flags.filter(f => /^low_/.test(f)).map(f => '$' + f.slice(4));
-      if (low.length) body += `<div class="k-cash-alert warn">Low on ${low.join(', ')} bills. Do a change swap from the bag, or tell the owner. · Faltan billetes de ${low.join(', ')}.</div>`;
+      if (low.length) body += `<div class="k-cash-alert warn">Low on ${low.join(', ')} bills. Tell Dr. Pae. · Faltan billetes de ${low.join(', ')}.</div>`;
     }
     shell(`${esc(st.emp.display_name)} <span class="k-es">· ${KIND[st.kind][0]}</span>`, body, `<button class="primary" id="cxDone">Done · Listo</button>`);
     $('cxCancel').classList.add('hidden');
