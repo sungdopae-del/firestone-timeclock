@@ -120,10 +120,11 @@
 
   /* ---------- views ---------- */
   function show(id) {
-    for (const v of ['vSetup', 'vNames', 'vAction', 'vPin', 'vDone', 'vReview']) $(v).classList.toggle('hidden', v !== id);
+    for (const v of ['vSetup', 'vNames', 'vAction', 'vPin', 'vDone', 'vReview', 'vCash']) $(v).classList.toggle('hidden', v !== id);
     clearTimeout(idleTimer);
     if (id === 'vAction' || id === 'vPin') idleTimer = setTimeout(home, 30000);
     if (id === 'vReview') idleTimer = setTimeout(home, 120000);
+    if (id === 'vCash') idleTimer = setTimeout(home, 180000);
   }
   function statusOf(emp) {
     if (!emp.last_kind || emp.last_kind === 'out') return 'out';
@@ -170,7 +171,11 @@
     }
     if (!$('vNames').classList.contains('hidden')) renderNames();
   }
-  function home() { sel = null; pin = ''; chg = null; show('vNames'); renderNames(); }
+  function home() { sel = null; pin = ''; chg = null; show('vNames'); renderNames(); if (window.CASH) window.CASH.refresh(); }
+  // shared with cash.js (cash drawer count)
+  window.KIOSK = { rpc, show, home, esc, key: () => kioskKey, device: () => deviceLabel, employees: () => employees,
+                   online: () => online, ERR, weakPin: p => weakPin(p),
+                   poke: ms => { clearTimeout(idleTimer); idleTimer = setTimeout(home, typeof ms === 'number' ? ms : 180000); } };
 
   function pickEmp(emp) {
     sel = { emp };
