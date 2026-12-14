@@ -152,6 +152,15 @@ language sql stable security definer set search_path = public as $$
     (select float_amount from public.cash_settings where id = 1));
 $$;
 
+-- "4 x $20, 1 x $10, coins $0.25" (null when empty)
+create or replace function public._cash_bills_text(p jsonb) returns text
+language sql immutable as $$
+  select nullif(concat_ws(', ',
+    variadic array(select format('%s x $%s', (p->>d)::int, d) from unnest(array['100','50','20','10','5','1']) d
+                    where coalesce((p->>d)::numeric, 0) > 0)
+    || case when coalesce((p->>'coins')::numeric, 0) > 0 then array['coins $' || to_char((p->>'coins')::numeric, 'FM990.00')] else '{}'::text[] end), '');
+$$;
+
 create or replace function public._cash_notify(p_text text) returns void
 language plpgsql security definer set search_path = public as $$
 declare v_url text;
@@ -300,11 +309,25 @@ begin
       v_dep, v_dep_total, v_env, v_flags, nullif(trim(p_note), ''), p_device)
   returning id into v_id;
 
-  if array_length(v_flags, 1) > 0 then
-    perform public._cash_notify(format('Cash drawer %s count by %s on %s: counted $%s, expected $%s (%s%s). %s',
-      p_kind, v_name, to_char(v_date, 'MM/DD'), to_char(v_total, 'FM999990.00'), to_char(v_expected, 'FM999990.00'),
-      case when v_var >= 0 then '+$' else '-$' end, to_char(abs(v_var), 'FM999990.00'),
-      'Flags: ' || array_to_string(v_flags, ', ')));
+  -- Slack: every closing count with cash taken out (what is in the Doctor's drawer), and anything off.
+  if (p_kind = 'close' and coalesce(v_dep_total, 0) > 0) or array_length(v_flags, 1) > 0 then
+    perform public._cash_notify(
+      case when p_kind = 'close' then
+        format(E':moneybag: *Closing count %s* by %s\n*$%s in the Doctor''s drawer* (#%s): %s',
+          to_char(v_date, 'Dy MM/DD'), v_name, to_char(coalesce(v_dep_total, 0), 'FM999990.00'), coalesce(v_env::text, '-'),
+          coalesce(public._cash_bills_text(v_dep), 'nothing'))
+        || format(E'\nCash box left with $%s. Cornerstone cash $%s%s.',
+          to_char(v_keep_total, 'FM999990.00'), to_char(round(p_cash_sales, 2), 'FM999990.00'),
+          case when coalesce(p_paid_out, 0) > 0 then format(', paid out $%s (%s)', to_char(p_paid_out, 'FM999990.00'), trim(p_paid_out_note)) else '' end)
+      else format(':sunrise: *Morning count %s* by %s', to_char(v_date, 'Dy MM/DD'), v_name)
+      end
+      || case when abs(v_var) < 0.005 then E'\n:white_check_mark: Drawer matched.'
+              else format(E'\n%s Counted $%s, expected $%s (%s$%s)%s.',
+                     case when abs(v_var) > s.alert_over then ':warning:' else '' end,
+                     to_char(v_total, 'FM999990.00'), to_char(v_expected, 'FM999990.00'),
+                     case when v_var < 0 then 'short ' else 'over ' end, to_char(abs(v_var), 'FM999990.00'),
+                     case when p_recount then format(', first count $%s', to_char(p_first_total, 'FM999990.00')) else '' end) end
+      || case when array_length(v_flags, 1) > 0 then E'\nFlags: ' || array_to_string(v_flags, ', ') else '' end);
   end if;
 
   return jsonb_build_object('ok', true, 'id', v_id, 'total', v_total, 'expected', v_expected, 'variance', v_var,
@@ -363,7 +386,7 @@ create or replace function public.admin_cash_test_slack() returns void
 language plpgsql security definer set search_path = public as $$
 begin
   perform public.assert_admin();
-  perform public._cash_notify('Test from Firestone time clock: cash drawer alerts will appear here.');
+  perform public._cash_notify(':wave: Test from the Firestone time clock. Closing counts (cash in the Doctor''s drawer) will show up here.');
 end $$;
 
 -- ---------------------------------------------------------------------

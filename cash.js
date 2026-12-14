@@ -221,7 +221,7 @@
     const F = (status && +status.float) || 200;
     const others = K.employees().filter(e => e.id !== st.emp.id);
     shell(`Take out these bills <span class="k-es">· Saque estos billetes</span>`,
-      `<div class="k-cash-env"><div class="k-cash-envno">Give to Dr. Pae · Entregar al Dr. Pae</div>
+      `<div class="k-cash-env"><div class="k-cash-envno">Put in the Doctor's drawer · Poner en el cajón del doctor</div>
          <div class="k-cash-envamt" id="cxPullAmt"></div><div id="cxPull"></div></div>
        <p class="k-cash-lock">Everything else stays in the cash box (<b>${money(F)}</b>). Lock it.<br><span class="muted">Todo lo demás se queda en la caja (${money(F)}). Ciérrela con llave.</span></p>
        <div class="k-cash-sum" id="cxKeepSum"></div>
@@ -297,10 +297,10 @@
         ? `<div class="k-done ok"><div class="k-check">✓</div><div>The drawer matches. · La caja cuadra.</div></div>`
         : `<div class="k-cash-alert ${flags.includes('short') || flags.includes('over') ? 'bad' : 'warn'}"><b>${v < 0 ? 'Short' : 'Over'} ${money2(Math.abs(v))}</b> · ${v < 0 ? 'Falta' : 'Sobra'} ${money2(Math.abs(v))}<br>${flags.includes('short') || flags.includes('over') ? 'Saved. The owner will be told. · Guardado. Se avisará al dueño.' : 'Small difference, saved. · Diferencia pequeña, guardado.'}</div>`;
       if (st.kind === 'close' && r.deposit_total > 0) {
-        body += `<div class="k-cash-env"><div class="k-cash-envno">Give to Dr. Pae · Entregar al Dr. Pae</div>
+        body += `<div class="k-cash-env"><div class="k-cash-envno">Put in the Doctor's drawer · Poner en el cajón del doctor</div>
           <div class="k-cash-envamt">${money2(r.deposit_total)}</div>${pullList(r.deposit_counts || {})}
-          <p>Put these in an envelope. Write <b>#${r.envelope_no}</b>, <b>${money2(r.deposit_total)}</b>, the date and your initials on it, and give it to Dr. Pae. Lock the cash box.<br>
-          <span>Póngalos en un sobre. Escriba #${r.envelope_no}, ${money2(r.deposit_total)}, la fecha y sus iniciales, y entréguelo al Dr. Pae. Cierre la caja con llave.</span></p></div>`;
+          <p>Take out these bills and put them in the Doctor's drawer. Then lock the cash box.<br>
+          <span>Saque estos billetes y póngalos en el cajón del doctor. Luego cierre la caja con llave.</span></p></div>`;
       } else if (st.kind === 'close') body += `<p class="muted">Nothing to take out today. Lock the cash box. · Nada que sacar hoy. Cierre la caja.</p>`;
       const low = flags.filter(f => /^low_/.test(f)).map(f => '$' + f.slice(4));
       if (low.length) body += `<div class="k-cash-alert warn">Low on ${low.join(', ')} bills. Tell Dr. Pae. · Faltan billetes de ${low.join(', ')}.</div>`;
