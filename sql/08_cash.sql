@@ -21,12 +21,14 @@ create table if not exists public.cash_settings (
   float_amount    numeric(10,2) not null default 200 check (float_amount >= 0),
   alert_over      numeric(10,2) not null default 5 check (alert_over >= 0),
   min_counts      jsonb not null default '{"1":10,"5":5}'::jsonb,   -- fewest bills to keep, by bill
+  target_counts   jsonb,                                             -- bills the box should start with; float = their total
   reserve_amount  numeric(10,2),                                     -- change bag in the safe (info only)
   slack_webhook   text,                                              -- optional Slack incoming webhook
   updated_at      timestamptz not null default now(),
   updated_by      uuid
 );
 insert into public.cash_settings (id) values (1) on conflict do nothing;
+alter table public.cash_settings add column if not exists target_counts jsonb;
 
 create sequence if not exists public.cash_envelope_seq;
 
@@ -173,7 +175,7 @@ begin
   if not public.check_kiosk_key(p_kiosk_key) then return jsonb_build_object('ok', false, 'error', 'KIOSK_KEY_INVALID'); end if;
   select * into s from public.cash_settings where id = 1;
   return jsonb_build_object('ok', true, 'date', v_date,
-    'float', s.float_amount, 'min_counts', s.min_counts,
+    'float', s.float_amount, 'min_counts', s.min_counts, 'target', s.target_counts,
     'open_done',  exists (select 1 from public.cash_counts where business_date = v_date and kind = 'open'),
     'close_done', exists (select 1 from public.cash_counts where business_date = v_date and kind = 'close'));
 end $$;
@@ -313,13 +315,24 @@ end $$;
 -- ---------------------------------------------------------------------
 -- Admin functions (owner)
 -- ---------------------------------------------------------------------
+drop function if exists public.admin_cash_settings(numeric,numeric,jsonb,numeric,text);
+-- p_target: bills the box should start each day with, e.g. {"1":16,"5":11,"10":11,"20":5}.
+-- When given, the change fund = its total (p_float is ignored).
 create or replace function public.admin_cash_settings(p_float numeric, p_alert_over numeric, p_min_counts jsonb,
-                                                      p_reserve numeric default null, p_slack_webhook text default null)
+                                                      p_reserve numeric default null, p_slack_webhook text default null,
+                                                      p_target jsonb default null)
 returns void
 language plpgsql security definer set search_path = public as $$
+declare v_target jsonb := null; v_float numeric := p_float;
 begin
   perform public.assert_admin();
-  if p_float is null or p_float < 0 or p_alert_over is null or p_alert_over < 0
+  if p_target is not null then
+    begin v_target := public._cash_clean(p_target) - 'coins';
+    exception when others then raise exception 'Check the bill counts.'; end;
+    v_float := public._cash_total(v_target);
+    if v_float = 0 then v_target := null; v_float := p_float; end if;
+  end if;
+  if v_float is null or v_float < 0 or p_alert_over is null or p_alert_over < 0
      or p_min_counts is null or jsonb_typeof(p_min_counts) <> 'object' then
     raise exception 'Check the numbers.';
   end if;
@@ -327,8 +340,8 @@ begin
     raise exception 'Slack webhook must start with https://hooks.slack.com/';
   end if;
   update public.cash_settings
-     set float_amount = p_float, alert_over = p_alert_over, min_counts = p_min_counts, reserve_amount = p_reserve,
-         slack_webhook = nullif(trim(p_slack_webhook), ''), updated_at = now(), updated_by = auth.uid()
+     set float_amount = v_float, target_counts = v_target, alert_over = p_alert_over, min_counts = p_min_counts,
+         reserve_amount = p_reserve, slack_webhook = nullif(trim(p_slack_webhook), ''), updated_at = now(), updated_by = auth.uid()
    where id = 1;
 end $$;
 
@@ -363,12 +376,17 @@ revoke execute on function public.cash_settings_audit() from public, anon, authe
 revoke execute on function public.kiosk_cash_status(text) from public;
 revoke execute on function public.kiosk_cash_check(text,uuid,text,text) from public;
 revoke execute on function public.kiosk_cash_submit(text,uuid,text,text,jsonb,numeric,numeric,text,jsonb,boolean,numeric,uuid,text,text,text) from public;
-revoke execute on function public.admin_cash_settings(numeric,numeric,jsonb,numeric,text) from public, anon;
+revoke execute on function public.admin_cash_settings(numeric,numeric,jsonb,numeric,text,jsonb) from public, anon;
 revoke execute on function public.admin_cash_mark_deposited(uuid,date,numeric,text) from public, anon;
 revoke execute on function public.admin_cash_test_slack() from public, anon;
 grant execute on function public.kiosk_cash_status(text) to anon, authenticated;
 grant execute on function public.kiosk_cash_check(text,uuid,text,text) to anon, authenticated;
 grant execute on function public.kiosk_cash_submit(text,uuid,text,text,jsonb,numeric,numeric,text,jsonb,boolean,numeric,uuid,text,text,text) to anon, authenticated;
-grant execute on function public.admin_cash_settings(numeric,numeric,jsonb,numeric,text) to authenticated;
+grant execute on function public.admin_cash_settings(numeric,numeric,jsonb,numeric,text,jsonb) to authenticated;
 grant execute on function public.admin_cash_mark_deposited(uuid,date,numeric,text) to authenticated;
 grant execute on function public.admin_cash_test_slack() to authenticated;
+
+-- Starting change fund = what the owner put in the box on 2026-12-14: 16x$1, 11x$5, 11x$10, 5x$20 = $281.
+-- Only on the first run (later runs keep whatever was set on the admin page).
+update public.cash_settings set target_counts = '{"1":16,"5":11,"10":11,"20":5}'::jsonb, float_amount = 281
+ where id = 1 and target_counts is null and float_amount = 200 and updated_by is null;

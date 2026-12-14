@@ -203,7 +203,9 @@
     const keep = blank();
     let rem = Math.round(F * 100) / 100;
     keep.coins = Math.min(Math.floor(+c.coins || 0), 10, Math.floor(rem)); rem -= keep.coins;
-    const ideal = { '1': Math.round(F * 0.10), '5': Math.round(F * 0.25 / 5), '10': Math.round(F * 0.25 / 10), '20': Infinity, '50': 0, '100': 0 };
+    const T = status && status.target;
+    const ideal = T ? Object.fromEntries(KEYS.map(d => [d, +T[d] || 0]))
+      : { '1': Math.round(F * 0.10), '5': Math.round(F * 0.25 / 5), '10': Math.round(F * 0.25 / 10), '20': Infinity, '50': 0, '100': 0 };
     const take = (d, cap) => { const n = Math.max(0, Math.min((+c[d] || 0) - keep[d], Math.floor(rem / +d), cap)); keep[d] += n; rem -= n * +d; };
     for (const d of KEYS) take(d, ideal[d]);          // pass 1: target mix
     for (const d of KEYS) take(d, Infinity);          // pass 2: fill, small bills first

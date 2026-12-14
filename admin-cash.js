@@ -95,6 +95,7 @@
     const { data, error } = await sb.from('cash_settings').select('*').eq('id', 1).single();
     if (error) return fail(error);
     $('csFloat').value = (+data.float_amount).toFixed(2);
+    for (const d of ['1', '5', '10', '20']) $('csT' + d).value = (data.target_counts || {})[d] ?? '';
     $('csAlert').value = (+data.alert_over).toFixed(2);
     $('csMin1').value = (data.min_counts || {})['1'] ?? '';
     $('csMin5').value = (data.min_counts || {})['5'] ?? '';
@@ -106,11 +107,17 @@
     const min = {};
     if (num('csMin1') != null) min['1'] = Math.round(num('csMin1'));
     if (num('csMin5') != null) min['5'] = Math.round(num('csMin5'));
+    const target = {};
+    for (const d of ['1', '5', '10', '20']) if (num('csT' + d) != null) target[d] = Math.round(num('csT' + d));
     const { error } = await sb.rpc('admin_cash_settings', { p_float: num('csFloat'), p_alert_over: num('csAlert'), p_min_counts: min,
-      p_reserve: num('csReserve'), p_slack_webhook: $('csSlack').value.trim() || null });
+      p_reserve: num('csReserve'), p_slack_webhook: $('csSlack').value.trim() || null,
+      p_target: Object.keys(target).length ? target : null });
+    loadSettings();
     if (error) return fail(error);
     $('csMsg').textContent = 'Saved.'; setTimeout(() => { $('csMsg').textContent = ''; }, 3000);
   };
+  const fundCalc = () => { $('csFloat').value = ['1', '5', '10', '20'].reduce((a, d) => a + d * (parseInt($('csT' + d).value, 10) || 0), 0).toFixed(2); };
+  for (const d of ['1', '5', '10', '20']) $('csT' + d).oninput = fundCalc;
   $('csTest').onclick = async () => {
     const { error } = await sb.rpc('admin_cash_test_slack');
     if (error) return fail(error);
