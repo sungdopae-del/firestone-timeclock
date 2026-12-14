@@ -35,17 +35,17 @@
     const open = c.data.filter(r => !done.has(r.id));
     const sum = open.reduce((a, r) => a + +r.deposit_total, 0);
     $('cashEnv').innerHTML = open.length
-      ? `<table><tr><th>Envelope</th><th>Date</th><th>Closed by</th><th>Bills</th><th class="num">Amount</th><th></th></tr>` +
+      ? `<table><tr><th>#</th><th>Date</th><th>Closed by</th><th>Bills</th><th class="num">Amount</th><th></th></tr>` +
         open.map(r => `<tr><td><b>#${r.envelope_no}</b></td><td>${String(r.business_date).slice(0, 10)}</td><td>${esc(names[r.employee_id] || '')}</td>
           <td style="font-size:13px">${esc(bills(r.deposit_counts))}</td><td class="num">${m2(r.deposit_total)}</td>
           <td><button data-id="${r.id}" data-amt="${r.deposit_total}" data-n="${r.envelope_no}">Mark deposited</button></td></tr>`).join('') +
         `<tr><td colspan="4"><b>Total not yet deposited</b></td><td class="num"><b>${m2(sum)}</b></td><td></td></tr></table>`
-      : '<p class="muted">Nothing waiting. All envelopes are marked deposited.</p>';
+      : '<p class="muted">Nothing waiting. Everything is marked deposited.</p>';
     $('cashEnv').querySelectorAll('button').forEach(b => b.onclick = () => markDeposited(b.dataset.id, b.dataset.n, b.dataset.amt));
   }
 
   async function markDeposited(id, n, amt) {
-    const d = prompt(`Envelope #${n} (${m2(amt)}): date you deposited it (YYYY-MM-DD)`, TC.laDate(new Date()));
+    const d = prompt(`#${n} (${m2(amt)}): date you deposited it (YYYY-MM-DD)`, TC.laDate(new Date()));
     if (!d) return;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d.trim())) return alert('Use the format YYYY-MM-DD.');
     const slip = prompt(`Amount on the bank slip, if different from ${m2(amt)} (leave empty if the same)`, '');
