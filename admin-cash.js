@@ -20,7 +20,7 @@
       const t = TC.laDate(new Date());
       $('cashFrom').value = TC.addDays(t, -30); $('cashTo').value = t; inited = true;
     }
-    await Promise.all([loadSettings(), loadEnvelopes()]);
+    await Promise.all([loadSettings(), loadEnvelopes(), loadSlack()]);
     await loadTable();
   }
 
@@ -122,6 +122,40 @@
     const { error } = await sb.rpc('admin_cash_test_slack');
     if (error) return fail(error);
     $('csMsg').textContent = 'Sent (if a webhook is saved). Check Slack.';
+  };
+
+  /* ---------- Slack DMs ---------- */
+  async function loadSlack() {
+    const [st, em] = await Promise.all([
+      sb.from('cash_settings').select('slack_bot_token,owner_slack_id,remind_at').eq('id', 1).single(),
+      sb.from('employees').select('id,display_name,position,slack_user_id,active').eq('active', true).order('display_name')]);
+    if (st.error) { $('ssStaff').innerHTML = '<p class="muted">Run sql/09_cash_slack.sql first.</p>'; return; }
+    $('ssTok').value = ''; $('ssTok').placeholder = st.data.slack_bot_token ? 'Saved (paste a new one to replace)' : 'xoxb-...';
+    $('ssOwner').value = st.data.owner_slack_id || '';
+    $('ssAt').value = (st.data.remind_at || '10:00').slice(0, 5);
+    if (em.error) return fail(em.error);
+    $('ssStaff').innerHTML = '<table><tr><th>Name</th><th>Position</th><th>Slack member ID</th><th></th></tr>' +
+      em.data.map(e => `<tr><td>${esc(e.display_name)}</td><td>${esc(e.position || '')}</td>
+        <td><input data-id="${e.id}" value="${esc(e.slack_user_id || '')}" placeholder="U0..." style="width:160px"></td>
+        <td><button data-save="${e.id}">Save</button> <button data-test="${e.id}" ${e.slack_user_id ? '' : 'disabled'}>Test DM</button></td></tr>`).join('') + '</table>' +
+      '<p class="muted" style="font-size:13px">Only people whose position contains “Recep” get the morning reminder. Member ID: in Slack, open the person’s profile → ⋮ → Copy member ID.</p>';
+    $('ssStaff').querySelectorAll('[data-save]').forEach(b => b.onclick = async () => {
+      const v = $('ssStaff').querySelector(`input[data-id="${b.dataset.save}"]`).value.trim();
+      const { error } = await sb.rpc('admin_set_slack_id', { p_id: b.dataset.save, p_slack_id: v || null });
+      if (error) return fail(error);
+      loadSlack();
+    });
+    $('ssStaff').querySelectorAll('[data-test]').forEach(b => b.onclick = async () => {
+      const { error } = await sb.rpc('admin_slack_test_staff', { p_id: b.dataset.test });
+      if (error) return fail(error);
+      b.textContent = 'Sent';
+    });
+  }
+  $('ssSave').onclick = async () => {
+    const tok = $('ssTok').value.trim();
+    const { error } = await sb.rpc('admin_cash_slack', { p_token: tok || null, p_owner_id: $('ssOwner').value.trim() || null, p_remind_at: $('ssAt').value || '10:00' });
+    if (error) return fail(error);
+    $('ssMsg').textContent = 'Saved. Press “Send test to Slack” above to check.'; loadSlack();
   };
 
   window.CASH_ADMIN = { load };

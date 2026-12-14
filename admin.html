@@ -157,6 +157,18 @@
         <label class="muted" style="display:block;margin-top:10px;font-size:14px">Slack alert webhook (optional, starts with https://hooks.slack.com/)<input id="csSlack" style="width:100%" placeholder="Leave empty for no Slack alerts"></label>
         <div class="row" style="margin-top:10px"><button class="primary" id="csSave">Save</button><button id="csTest">Send test to Slack</button><span class="muted" id="csMsg"></span></div>
       </div>
+      <div class="card">
+        <h3 style="margin-top:0">Slack messages (DMs)</h3>
+        <p class="muted a-note" style="margin-top:0">Closing counts (cash in the Doctor's drawer) and anything off go to you as a Slack DM. If there is no morning count by the reminder time (Mon–Sat), the receptionists who are clocked in get a DM (you, if none are). Paste the Slack app's <b>Bot User OAuth Token</b> (starts with xoxb-) once.</p>
+        <div class="a-cash-set">
+          <label>Bot token<input id="ssTok" type="password" autocomplete="off"></label>
+          <label>Your Slack member ID<input id="ssOwner" placeholder="U0..."></label>
+          <label>Morning count reminder at<input id="ssAt" type="time"></label>
+        </div>
+        <div class="row" style="margin-top:10px"><button class="primary" id="ssSave">Save</button><span class="muted" id="ssMsg"></span></div>
+        <h3>Staff Slack member IDs</h3>
+        <div id="ssStaff"></div>
+      </div>
     </section>
 
     <!-- Settings -->
