@@ -46,7 +46,13 @@
   <section id="vNames" class="hidden">
     <div class="k-namehead"><h1 class="k-h">Tap your name <span>· Toque su nombre</span></h1><a class="k-docs" href="docs.html">✍︎ Sign documents · Firmar documentos</a></div>
     <div class="k-grid" id="names"></div>
+    <div class="k-cashbar hidden" id="cashBar">
+      <button id="cashBtn" class="k-cashbtn"><span class="k-cash-ic">$</span><span><b>Cash drawer count</b><small>Contar la caja</small></span><span class="k-cash-hint" id="cashHint"></span></button>
+    </div>
   </section>
+
+  <!-- Cash drawer count (cash.js) -->
+  <section id="vCash" class="k-panel k-cash hidden"></section>
 
   <!-- Choose action -->
   <section id="vAction" class="k-panel hidden">
@@ -105,5 +111,6 @@
 <script src="config.js"></script>
 <script src="calc.js"></script>
 <script src="kiosk.js"></script>
+<script src="cash.js"></script>
 </body>
 </html>

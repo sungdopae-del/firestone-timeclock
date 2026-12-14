@@ -37,6 +37,7 @@
         <button data-t="tEmp">Employees</button>
         <button data-t="tDocs">Documents</button>
         <button data-t="tReview">Sign-off</button>
+        <button data-t="tCash">Cash drawer</button>
         <button data-t="tExport">Export</button>
         <button data-t="tSettings">Settings &amp; log</button>
     </nav>
@@ -121,6 +122,41 @@
         <p class="bad" id="rvErr"></p>
       </div>
       <div id="rvList"></div>
+    </section>
+
+    <!-- Cash drawer counts (admin-cash.js) -->
+    <section id="tCash" class="hidden">
+      <div class="card">
+        <h3 style="margin-top:0">Envelopes waiting for the bank</h3>
+        <p class="muted a-note" style="margin-top:0">At closing the iPad tells staff which bills to take out (everything above the change fund) and give to you in a numbered envelope. After you deposit it, press <b>Mark deposited</b>.</p>
+        <div id="cashEnv"></div>
+      </div>
+      <div class="card">
+        <div class="row a-tools">
+          <label>From <input type="date" id="cashFrom"></label>
+          <label>To <input type="date" id="cashTo"></label>
+          <button class="primary" id="cashLoad">Load</button>
+          <button id="cashCsv">Download CSV</button>
+        </div>
+        <p class="muted a-note">Diff = counted − expected (minus = short). Expected for a morning count = what was left at the last close; for a closing count = this morning's count + Cornerstone cash − cash paid out. Staff count without seeing the expected amount; if they are off, the iPad makes them count once more and both numbers are kept.</p>
+        <div id="cashTable"></div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">Cash drawer settings</h3>
+        <div class="a-cash-set">
+          <label>Box starts each day with: $1 bills<input id="csT1" inputmode="numeric"></label>
+          <label>$5 bills<input id="csT5" inputmode="numeric"></label>
+          <label>$10 bills<input id="csT10" inputmode="numeric"></label>
+          <label>$20 bills<input id="csT20" inputmode="numeric"></label>
+          <label>= Change fund ($)<input id="csFloat" inputmode="decimal" readonly></label>
+          <label>Alert when off by more than ($)<input id="csAlert" inputmode="decimal"></label>
+          <label>Fewest $1 bills to keep<input id="csMin1" inputmode="numeric"></label>
+          <label>Fewest $5 bills to keep<input id="csMin5" inputmode="numeric"></label>
+          <label>Change bag in safe ($, for your notes)<input id="csReserve" inputmode="decimal"></label>
+        </div>
+        <label class="muted" style="display:block;margin-top:10px;font-size:14px">Slack alert webhook (optional, starts with https://hooks.slack.com/)<input id="csSlack" style="width:100%" placeholder="Leave empty for no Slack alerts"></label>
+        <div class="row" style="margin-top:10px"><button class="primary" id="csSave">Save</button><button id="csTest">Send test to Slack</button><span class="muted" id="csMsg"></span></div>
+      </div>
     </section>
 
     <!-- Settings -->
@@ -225,6 +261,7 @@
 <script src="esign-templates.js"></script>
 <script src="vendor/jszip.min.js"></script>
 <script src="admin-docs.js"></script>
+<script src="admin-cash.js"></script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body>
 </html>

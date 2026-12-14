@@ -181,3 +181,66 @@ dialog input,dialog select,dialog textarea{width:100%}
 .k-meal-by span{font-size:14px;color:var(--mute)}
 .k-hours-note{font-size:12px;color:var(--mute);margin-top:10px}
 @media (max-width:600px){.k-hours{grid-template-columns:1fr}}
+
+/* =========================== CASH DRAWER (kiosk) =========================== */
+.k-cashbar{margin-top:18px}
+.k-cashbtn{width:100%;display:flex;align-items:center;gap:16px;text-align:left;padding:16px 20px;border-radius:18px;box-shadow:var(--shadow)}
+.k-cashbtn small{display:block;color:var(--mute);font-size:14px;font-weight:400}
+.k-cash-ic{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;background:var(--ok-soft);color:var(--ok);font-size:24px;font-weight:700;flex:none}
+.k-cash-hint{margin-left:auto;font-size:14px;font-weight:600;padding:5px 12px;border-radius:99px;background:var(--soft);color:var(--mute)}
+.k-cash-hint.need{background:var(--warn-soft);color:var(--warn)}
+.k-cash-hint.ok{background:var(--ok-soft);color:var(--ok)}
+.k-cash{max-width:760px}
+.k-cash h2 .k-es,.k-cash h3 small{color:var(--mute);font-weight:500}
+.k-cash h3{font-size:18px;margin:6px 0}.k-cash h3 small{display:block;font-size:13px}
+.k-pin-kind.cash{background:var(--ok)}
+.k-cash-names{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin:12px 0}
+.k-cash-names button{padding:18px 12px;font-size:19px;font-weight:600;border-radius:14px}
+.k-cash-kinds{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:12px 0}
+.k-cash-kind{padding:22px 12px;border-radius:16px;display:flex;flex-direction:column;gap:4px;align-items:center}
+.k-cash-kind b{font-size:19px}.k-cash-kind small{color:var(--mute)}.k-cash-kind .ok{font-size:13px;font-weight:600}
+.k-cash-table{width:auto;margin:10px auto;font-size:19px}
+.k-cash-table td{padding:6px 10px;border:0}
+.k-cash-d{font-weight:700;text-align:left;min-width:70px}.k-cash-d small{display:block;font-size:12px;color:var(--mute);font-weight:400}
+.k-cash-sub{color:var(--mute);min-width:90px}
+.k-cash-total td{border-top:2px solid var(--line);font-weight:700;font-size:21px;padding-top:10px}
+.k-step{display:flex;align-items:center;gap:6px}
+.k-step button{width:52px;height:52px;padding:0;font-size:26px;border-radius:12px;background:var(--soft);border-color:transparent}
+.k-step input{width:84px;height:52px;text-align:center;font-size:22px;font-variant-numeric:tabular-nums}
+.k-coin{width:52px;text-align:right;color:var(--mute);font-size:22px}
+.k-cash-foot{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:16px}
+.k-cash-foot button{min-width:150px;padding:14px 20px;font-size:18px}
+.k-cash-foot .k-cash-cancel{color:var(--mute)}
+.k-cash-form{display:grid;gap:14px;text-align:left;max-width:460px;margin:10px auto}
+.k-cash-form label{display:flex;flex-direction:column;gap:6px;font-weight:600}
+.k-cash-form label small{color:var(--mute);font-weight:400;font-size:14px}
+.k-cash-form input,.k-cash-form select{font-size:20px;height:52px}
+.k-money{display:flex;align-items:center;gap:8px}.k-money i{font-style:normal;font-size:22px;color:var(--mute)}.k-money input{flex:1}
+.k-cash-tip{font-size:13px;margin:-6px 0 0}
+.k-cash-alert{padding:14px;border-radius:14px;margin:10px 0}
+.k-cash-alert.warn{background:var(--warn-soft);color:var(--warn)}
+.k-cash-alert.bad{background:var(--bad-soft);color:var(--bad)}
+.k-cash-sum{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:8px 0}
+.k-cash-sum div{background:var(--soft);border-radius:12px;padding:10px 16px;min-width:200px}
+.k-cash-sum span{display:block;color:var(--mute);font-size:14px}.k-cash-sum b{font-size:24px}
+.k-cash-sum p{flex-basis:100%;margin:4px 0 0}
+.k-cash-witness{text-align:left;max-width:460px;margin:10px auto;padding:10px 14px;border:1px solid var(--line);border-radius:12px}
+.k-cash-witness summary{cursor:pointer;font-weight:600}
+.k-cash-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.k-cash-two .k-cash-table{font-size:17px}.k-cash-two .k-cash-sub{display:none}
+.k-cash-two .k-step button{width:44px;height:44px}.k-cash-two .k-step input{width:64px;height:44px}
+.k-cash-note{display:flex;flex-direction:column;gap:6px;max-width:460px;margin:6px auto;text-align:left}
+.k-cash-env{margin:14px auto;max-width:460px;border:2px dashed var(--acc);border-radius:16px;padding:16px}
+.k-cash-envno{font-size:18px;font-weight:700;color:var(--acc)}
+.k-cash-envamt{font-size:40px;font-weight:800;letter-spacing:-.02em}
+.k-cash-env ul{list-style:none;padding:0;margin:6px 0;font-size:18px}
+.k-cash-env p{font-size:15px}.k-cash-env p span{color:var(--mute)}
+@media (max-width:700px){.k-cash-kinds,.k-cash-two{grid-template-columns:1fr}}
+
+/* cash (admin) */
+.a-cash-flag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;margin:1px;background:var(--warn-soft);color:var(--warn)}
+.a-cash-flag.bad{background:var(--bad-soft);color:var(--bad)}
+.a-cash-set{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.a-cash-set label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
+.k-cash-pull{list-style:none;padding:0;margin:8px 0;font-size:24px;line-height:1.5}
+.k-cash-lock{font-size:18px;margin:10px 0}

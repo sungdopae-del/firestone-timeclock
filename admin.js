@@ -20,7 +20,7 @@
   }
   function todayLA() { return TC.laDate(new Date()); }
   // shared with admin-docs.js (staff document e-sign tab)
-  window.ADMIN = { sb, esc, fail, fmtDT, employees: () => employees };
+  window.ADMIN = { sb, esc, fail, fmtDT, download, employees: () => employees };
 
   /* ---------- auth ---------- */
   async function boot() {
@@ -53,12 +53,13 @@
   /* ---------- tabs ---------- */
   $('nav').querySelectorAll('button').forEach(b => b.onclick = () => {
     $('nav').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
-    for (const t of ['tSheet', 'tEmp', 'tDocs', 'tReview', 'tExport', 'tSettings']) $(t).classList.toggle('hidden', t !== b.dataset.t);
+    for (const t of ['tSheet', 'tEmp', 'tDocs', 'tReview', 'tCash', 'tExport', 'tSettings']) $(t).classList.toggle('hidden', t !== b.dataset.t);
     if (b.dataset.t === 'tDocs' && window.DOCS_ADMIN) window.DOCS_ADMIN.load();
     if (b.dataset.t === 'tEmp') renderEmployees();
     if (b.dataset.t === 'tExport') loadWeekly();
     if (b.dataset.t === 'tReview') loadReviews();
     if (b.dataset.t === 'tSettings') loadSettings();
+    if (b.dataset.t === 'tCash' && window.CASH_ADMIN) window.CASH_ADMIN.load();
   });
 
   /* ---------- employees ---------- */
