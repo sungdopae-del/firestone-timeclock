@@ -50,7 +50,7 @@ begin
     execute 'select net.http_post(url := $1, body := $2, headers := $3)'
       using 'https://slack.com/api/chat.postMessage',
             jsonb_build_object('channel', p_channel, 'text', p_text),
-            jsonb_build_object('Content-Type', 'application/json; charset=utf-8', 'Authorization', 'Bearer ' || v_tok);
+            jsonb_build_object('Content-Type', 'application/json', 'Authorization', 'Bearer ' || v_tok);
   exception when others then null;
   end;
 end $$;
@@ -82,6 +82,7 @@ declare
   v_ids text[]; v_names text[];
 begin
   select * into s from public.cash_settings where id = 1;
+  if s.slack_bot_token is null then return 'no bot token'; end if;
   if extract(isodow from v_now) = 7 then return 'sunday'; end if;
   if v_now::time < s.remind_at or v_now::time >= s.remind_at + interval '3 hours' then return 'not time'; end if;
   if exists (select 1 from public.cash_counts where business_date = v_date and kind = 'open') then return 'done'; end if;
