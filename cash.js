@@ -208,7 +208,7 @@
       : { '1': Math.round(F * 0.10), '5': Math.round(F * 0.25 / 5), '10': Math.round(F * 0.25 / 10), '20': Infinity, '50': 0, '100': 0 };
     const take = (d, cap) => { const n = Math.max(0, Math.min((+c[d] || 0) - keep[d], Math.floor(rem / +d), cap)); keep[d] += n; rem -= n * +d; };
     for (const d of KEYS) take(d, ideal[d]);          // pass 1: target mix
-    for (const d of KEYS) take(d, Infinity);          // pass 2: fill, small bills first
+    for (const d of KEYS) if (d !== '50' && d !== '100') take(d, Infinity);   // pass 2: fill, small bills first; $50/$100 always go to the Doctor's drawer
     return keep;
   }
 
