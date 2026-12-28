@@ -244,3 +244,8 @@ dialog input,dialog select,dialog textarea{width:100%}
 .a-cash-set label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
 .k-cash-pull{list-style:none;padding:0;margin:8px 0;font-size:24px;line-height:1.5}
 .k-cash-lock{font-size:18px;margin:10px 0}
+.k-cash-names .k-cash-owner{background:#1f3a5f;color:#fff;border-color:#1f3a5f}
+.k-cash-link{background:none;border:0;color:var(--mute);text-decoration:underline;font-size:15px;padding:6px}
+.k-cash-check{display:flex;align-items:center;gap:10px;font-size:17px;margin:14px 0 4px}
+.k-cash-check input{width:24px;height:24px}
+.k-cash-kinds:has(> :nth-child(4)){grid-template-columns:repeat(2,1fr)}
