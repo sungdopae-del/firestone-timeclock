@@ -158,6 +158,13 @@
         <div class="row" style="margin-top:10px"><button class="primary" id="csSave">Save</button><button id="csTest">Send test to Slack</button><span class="muted" id="csMsg"></span></div>
       </div>
       <div class="card">
+        <h3 style="margin-top:0">Dr. Pae on the iPad</h3>
+        <p class="muted a-note" style="margin-top:0">Dr. Pae shows up only in the iPad's Cash drawer list (not in clock-in or hours). After his PIN he can also <b>Add money to the box</b>. To set or change his PIN, make a one-time code here, then enter it on the iPad. Staff can't set this PIN without the code.</p>
+        <p id="opState"></p>
+        <div class="row"><button class="primary" id="opCode">Make setup code</button></div>
+        <p id="opShow" style="margin-top:10px"></p>
+      </div>
+      <div class="card">
         <h3 style="margin-top:0">Slack messages (DMs)</h3>
         <p class="muted a-note" style="margin-top:0">Closing counts (cash in the Doctor's drawer) and anything off go to you as a Slack DM. If there is no morning count by the reminder time (Mon–Sat), the receptionists who are clocked in get a DM (you, if none are). Paste the Slack app's <b>Bot User OAuth Token</b> (starts with xoxb-) once.</p>
         <div class="a-cash-set">

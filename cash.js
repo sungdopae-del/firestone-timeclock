@@ -18,12 +18,18 @@
     SAME_WITNESS: 'The second person must be someone else. · La segunda persona debe ser otra.',
     WITNESS_WRONG_PIN: 'Second person: wrong PIN. · Segunda persona: PIN incorrecto.',
     WITNESS_LOCKED: 'Second person: too many wrong PINs. · Segunda persona: demasiados intentos.',
-    WITNESS_EMPLOYEE_NOT_FOUND: 'Second person not active. · Segunda persona no activa.'
+    WITNESS_EMPLOYEE_NOT_FOUND: 'Second person not active. · Segunda persona no activa.',
+    OWNER_PIN_NOT_SET: 'No PIN yet. Make a setup code on the admin page first.',
+    NO_SETUP_CODE: 'No setup code is active. Make one on the admin page (Cash drawer tab). It works for 30 minutes.',
+    WRONG_SETUP_CODE: 'Wrong setup code.',
+    WEAK_PIN: K.ERR.WEAK_PIN || 'Choose a harder PIN (not 1111 or 1234).',
+    PIN_MISMATCH: 'The two PINs are different. Try again.'
   });
   const KIND = {
     open: ['Morning count', 'Conteo de la mañana', 'Count the drawer before the first client.', 'Cuente la caja antes del primer cliente.'],
     close: ['Closing count', 'Conteo de cierre', 'Count everything in the drawer at the end of the day.', 'Cuente todo lo que hay en la caja al cierre.'],
-    swap: ['Change swap', 'Cambio de billetes', 'Trade bills with the change bag in the safe.', 'Cambie billetes con la bolsa de cambio de la caja fuerte.']
+    swap: ['Change swap', 'Cambio de billetes', 'Trade bills with the change bag in the safe.', 'Cambie billetes con la bolsa de cambio de la caja fuerte.'],
+    add: ['Add money to the box', 'Agregar dinero', 'New bills going into the box (the total goes up).', 'Billetes nuevos para la caja.']
   };
 
   let busy = false;
@@ -59,18 +65,55 @@
   }
   function render() {
     K.poke();
-    const f = { name: viewName, pin: viewPin, menu: viewMenu, count: viewCount, sales: viewSales, keep: viewKeep,
-                swap: viewSwap, result: viewResult }[st.step];
+    const f = { name: viewName, pin: viewPin, setup: viewSetup, menu: viewMenu, count: viewCount, sales: viewSales, keep: viewKeep,
+                swap: viewSwap, add: viewAdd, result: viewResult }[st.step];
     f();
   }
 
   function viewName() {
-    const emps = K.employees();
+    const emps = K.employees().slice();
+    const ow = status && status.owner;
+    if (ow) emps.push({ id: null, display_name: ow.name || 'Dr. Pae', owner: true, pin_set: !!ow.pin_set });
     shell('Cash drawer <span class="k-es">· Caja</span>',
       `<p class="muted">Who is counting? · ¿Quién cuenta?</p>
-       <div class="k-cash-names">${emps.map((e, i) => `<button data-i="${i}">${esc(e.display_name)}</button>`).join('')}</div>`);
+       <div class="k-cash-names">${emps.map((e, i) => `<button data-i="${i}" class="${e.owner ? 'k-cash-owner' : ''}">${esc(e.display_name)}</button>`).join('')}</div>`);
     $('vCash').querySelectorAll('.k-cash-names button').forEach(b => b.onclick = () => {
-      st.emp = emps[+b.dataset.i]; st.step = 'pin'; st.pin = ''; render();
+      st.emp = emps[+b.dataset.i]; st.pin = '';
+      st.step = st.emp.owner && !st.emp.pin_set ? 'setup' : 'pin';
+      if (st.step === 'setup') st.setup = { phase: 'code', code: '', p1: '', p2: '' };
+      render();
+    });
+  }
+
+  // Dr. Pae: one-time setup code from the admin page, then his new PIN twice.
+  function viewSetup() {
+    const u = st.setup;
+    const help = { code: 'Enter the setup code from the admin page (Cash drawer tab → Make setup code).',
+                   p1: 'Choose your PIN (4–6 digits).', p2: 'Enter the same PIN again.' }[u.phase];
+    shell(`${esc(st.emp.display_name)}<span class="k-pin-kind cash">Set your PIN</span>`,
+      `<div class="muted k-pin-help">${help}</div>${pinPad('cxSet')}<div class="bad" id="cxErr" style="min-height:24px">${st.err || ''}</div>`);
+    st.err = '';
+    wirePad('cxSet', () => u[u.phase], v => { u[u.phase] = v; }, async () => {
+      const v = u[u.phase];
+      if (u.phase === 'code') { if (v.length !== 6) return; u.phase = 'p1'; return render(); }
+      if (v.length < 4) return;
+      if (u.phase === 'p1') {
+        if (K.weakPin && K.weakPin(v)) { u.p1 = ''; st.err = ERR.WEAK_PIN; return render(); }
+        u.phase = 'p2'; return render();
+      }
+      if (u.p1 !== u.p2) { u.p1 = ''; u.p2 = ''; u.phase = 'p1'; st.err = ERR.PIN_MISMATCH; return render(); }
+      if (busy) return; busy = true;
+      let r;
+      try { r = await K.rpc('kiosk_cash_owner_set_pin', { p_kiosk_key: K.key(), p_setup_code: u.code, p_new_pin: u.p1, p_device: K.device() }); }
+      catch (e) { busy = false; $('cxErr').textContent = e.server ? 'Server error: ' + e.message : 'No internet. · Sin internet.'; return; }
+      busy = false;
+      if (!r.ok) {
+        st.err = ERR[r.error] || r.error;
+        st.setup = { phase: r.error === 'WEAK_PIN' ? 'p1' : 'code', code: r.error === 'WEAK_PIN' ? u.code : '', p1: '', p2: '' };
+        return render();
+      }
+      st.pin = u.p1; st.emp.pin_set = true; st.setup = null; st.step = 'menu';
+      refresh(); render();
     });
   }
 
@@ -91,8 +134,10 @@
   }
   function viewPin() {
     shell(`${esc(st.emp.display_name)}<span class="k-pin-kind cash">Cash drawer · Caja</span>`,
-      `<div class="muted k-pin-help">Enter your PIN · Ingrese su PIN</div>${pinPad('cxPad')}<div class="bad" id="cxErr" style="min-height:24px">${st.err || ''}</div>`);
+      `<div class="muted k-pin-help">Enter your PIN · Ingrese su PIN</div>${pinPad('cxPad')}<div class="bad" id="cxErr" style="min-height:24px">${st.err || ''}</div>` +
+      (st.emp.owner ? `<p style="text-align:center"><button class="k-cash-link" id="cxNewPin">Set a new PIN (setup code)</button></p>` : ''));
     st.err = '';
+    if (st.emp.owner) $('cxNewPin').onclick = () => { st.setup = { phase: 'code', code: '', p1: '', p2: '' }; st.step = 'setup'; render(); };
     wirePad('cxPad', () => st.pin, v => { st.pin = v; }, async () => {
       if (st.pin.length < 4 || busy) return;
       busy = true;
@@ -114,10 +159,11 @@
     const item = (k, done) => `<button class="k-cash-kind" data-k="${k}"><b>${KIND[k][0]}</b><small>${KIND[k][1]}</small>${done ? '<span class="ok">✓ done today</span>' : ''}</button>`;
     shell(`${esc(st.emp.display_name)}`,
       `<p class="muted">What are you doing? · ¿Qué va a hacer?</p>
-       <div class="k-cash-kinds">${item('open', s.open_done)}${item('close', s.close_done)}${item('swap')}</div>`);
+       <div class="k-cash-kinds">${item('open', s.open_done)}${item('close', s.close_done)}${item('swap')}${st.emp.owner ? item('add') : ''}</div>`);
     $('vCash').querySelectorAll('.k-cash-kind').forEach(b => b.onclick = () => {
       st.kind = b.dataset.k; st.counts = blank(); st.first = null;
       if (st.kind === 'swap') { st.into = blank(); st.out = blank(); st.step = 'swap'; }
+      else if (st.kind === 'add') { st.added = blank(); st.keepIn = true; st.note = ''; st.step = 'add'; }
       else st.step = 'count';
       render();
     });
@@ -128,7 +174,7 @@
 
   // denomination table with - n + steppers; opts.max limits each bill (keep screen)
   function denomTable(id, c, opts = {}) {
-    const rows = BILLS.map(d => `<tr><td class="k-cash-d">$${d}</td>
+    const rows = (opts.bills || BILLS).map(d => `<tr><td class="k-cash-d">$${d}</td>
       <td><div class="k-step"><button data-d="${d}" data-v="-1" aria-label="minus">−</button>
       <input inputmode="numeric" pattern="[0-9]*" data-d="${d}" value="${c[d] || ''}" placeholder="0">
       <button data-d="${d}" data-v="1" aria-label="plus">+</button></div></td>
@@ -261,11 +307,44 @@
     $('cxNext').onclick = () => { st.note = $('cxNote').value; submit(); };
   }
 
+  // Dr. Pae adds new bills to the box (total goes up).
+  function viewAdd() {
+    const F = (status && +status.float) || 0;
+    shell(`Add money to the box <span class="k-es">· Agregar dinero</span>`,
+      `<p class="muted">New bills going into the box, e.g. a pack of $1 bills from the bank.<br>
+       To trade bills without changing the total (a $20 out, twenty $1 in), use <b>Change swap</b> instead.</p>
+       ${denomTable('cxAdd', st.added, { noCoins: true, bills: ['20', '10', '5', '1'] })}
+       <label class="k-cash-check"><input type="checkbox" id="cxKeepIn" ${st.keepIn ? 'checked' : ''}>
+         Keep these in the box from now on <span class="muted" id="cxFund"></span></label>
+       <p class="muted" style="font-size:14px" id="cxKeepHelp"></p>
+       <label class="k-cash-note">Note (optional)<input id="cxNote" value="${esc(st.note || '')}"></label>
+       <div class="bad" id="cxErr">${st.err || ''}</div>`,
+      `<button class="primary" id="cxNext">Save</button>`);
+    st.err = '';
+    const upd = () => {
+      const a = total(st.added);
+      st.keepIn = $('cxKeepIn').checked;
+      $('cxFund').textContent = `(box ${money(F)} → ${money(F + a)})`;
+      $('cxKeepHelp').textContent = st.keepIn
+        ? 'The box keeps these bills every day. At closing the tablet leaves them in the box.'
+        : 'One-time top-up: the box stays at ' + money(F) + '. The extra comes back out to the Doctor\'s drawer at the next closing count.';
+      $('cxNext').disabled = !(a > 0);
+    };
+    wireDenoms('cxAdd', st.added, upd);
+    $('cxKeepIn').onchange = () => { K.poke(); upd(); };
+    upd();
+    $('cxNext').onclick = () => { st.note = $('cxNote').value; submit(); };
+  }
+
   /* ---------- save ---------- */
   async function submit() {
     if (busy) return; busy = true;
-    const args = { p_kiosk_key: K.key(), p_employee_id: st.emp.id, p_pin: st.pin, p_kind: st.kind, p_device: K.device() };
-    if (st.kind === 'swap') Object.assign(args, { p_counts: st.into, p_keep: st.out, p_note: st.note || null });
+    let fn = 'kiosk_cash_submit';
+    let args = { p_kiosk_key: K.key(), p_employee_id: st.emp.id, p_pin: st.pin, p_kind: st.kind, p_device: K.device() };
+    if (st.kind === 'add') {
+      fn = 'kiosk_cash_add';
+      args = { p_kiosk_key: K.key(), p_pin: st.pin, p_counts: st.added, p_keep_in_box: !!st.keepIn, p_note: st.note || null, p_device: K.device() };
+    } else if (st.kind === 'swap') Object.assign(args, { p_counts: st.into, p_keep: st.out, p_note: st.note || null });
     else {
       args.p_counts = st.counts;
       if (st.first != null) Object.assign(args, { p_recount: true, p_first_total: st.first });
@@ -273,12 +352,12 @@
       if (st.wit) Object.assign(args, { p_witness_id: st.wit, p_witness_pin: st.witPin });
     }
     let r;
-    try { r = await K.rpc('kiosk_cash_submit', args); }
+    try { r = await K.rpc(fn, args); }
     catch (e) { busy = false; st.err = e.server ? 'Server error: ' + e.message : 'No internet. Try again. · Sin internet. Intente otra vez.'; return render(); }
     busy = false;
     if (!r.ok) {
       if (r.error === 'RECOUNT') { st.first = r.total; st.counts = blank(); st.wit = null; st.step = 'count'; return render(); }
-      if (['WRONG_PIN', 'LOCKED', 'MUST_CHANGE_PIN', 'EMPLOYEE_NOT_FOUND'].includes(r.error)) {
+      if (['WRONG_PIN', 'LOCKED', 'MUST_CHANGE_PIN', 'EMPLOYEE_NOT_FOUND', 'OWNER_PIN_NOT_SET'].includes(r.error)) {
         st.err = (ERR[r.error] || r.error) + (r.error === 'WRONG_PIN' && r.tries_left != null ? ` (${r.tries_left} left)` : '');
         st.pin = ''; st.step = 'pin'; return render();
       }
@@ -291,6 +370,9 @@
     const r = st.res, flags = r.flags || [];
     let body = '';
     if (st.kind === 'swap') body = `<div class="k-check">✓</div><p>Swap saved. · Cambio guardado.</p>`;
+    else if (st.kind === 'add') body = `<div class="k-done ok"><div class="k-check">✓</div><div>Added ${money2(r.total)} to the box.</div></div>
+      <p>${st.keepIn ? `The box now starts each day with <b>${money(+r.float)}</b>.` : `One-time top-up. The box stays at ${money(+r.float)}; the extra comes back out at the next closing count.`}</p>
+      <p class="muted">Put the bills in the cash box and lock it.</p>`;
     else {
       const v = +r.variance;
       body = Math.abs(v) < 0.005
