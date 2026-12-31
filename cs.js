@@ -12,27 +12,27 @@
   const LOCK_MS = 300000;
 
   const ERR = {
-    WRONG_PIN: 'Wrong PIN. · PIN incorrecto.', LOCKED: 'Too many wrong PINs. Wait 15 minutes. · Demasiados intentos. Espere 15 minutos.',
-    KIOSK_KEY_INVALID: 'This device is not set up. · Este dispositivo no está configurado.',
-    EMPLOYEE_NOT_FOUND: 'Name not active. Tell Dr. Pae. · Nombre no activo.',
-    MUST_CHANGE_PIN: 'You still have the starting PIN. Clock in once to choose your own PIN first. · Primero marque su entrada para elegir su PIN.',
+    WRONG_PIN: 'Wrong PIN.', LOCKED: 'Too many wrong PINs. Wait 15 minutes.',
+    KIOSK_KEY_INVALID: 'This device is not set up.',
+    EMPLOYEE_NOT_FOUND: 'Name not active. Tell Dr. Pae.',
+    MUST_CHANGE_PIN: 'You still have the starting PIN. Clock in once to choose your own PIN first.',
     OWNER_PIN_NOT_SET: 'Dr. Pae has no PIN yet. Admin page → Cash drawer → Make setup code, then set it on the tablet under Cash drawer count.',
-    NO_CS_ACCESS: 'You are not on the controlled drug list. Ask Dr. Pae. · No está en la lista. Pregunte al Dr. Pae.',
-    NOT_STARTED: 'This drug has no starting balance yet. Dr. Pae must enter it first. · Falta el saldo inicial (Dr. Pae).',
+    NO_CS_ACCESS: 'You are not on the controlled drug list. Ask Dr. Pae.',
+    NOT_STARTED: 'This drug has no starting balance yet. Dr. Pae must enter it first.',
     ALREADY_STARTED: 'This drug already has a starting balance.',
-    OWNER_ONLY: 'Only Dr. Pae can do this. · Solo el Dr. Pae.',
-    BEFORE_START: 'That time is before the online log started. It belongs on the paper log. · Es antes del registro en línea: use el papel.',
-    FUTURE: 'The time is in the future. · La hora es futura.',
-    NO_DRUG: 'Choose a drug. · Elija un medicamento.', SAME_DRUG_TWICE: 'The same drug is listed twice.',
-    NEED_PATIENT: 'Fill in patient name, last name and patient #. · Llene nombre, apellido y número del paciente.',
-    NEED_DVM: 'Choose the veterinarian who ordered it. · Elija el veterinario.', NEED_GIVER: 'Choose who gave it. · Elija quién lo administró.',
-    BAD_AMOUNT: 'Check the amounts. · Revise las cantidades.', BAD_DATA: 'Something was typed wrong. Check the numbers and dates. · Revise los números y fechas.',
-    NEED_WITNESS: 'Wasted drug needs a second person’s PIN, or write why nobody was there. · Se necesita un testigo o una razón.',
-    SAME_WITNESS: 'The witness must be someone else. · El testigo debe ser otra persona.',
-    WITNESS_WRONG_PIN: 'Witness: wrong PIN. · Testigo: PIN incorrecto.', WITNESS_LOCKED: 'Witness: too many wrong PINs. Wait 15 minutes.',
+    OWNER_ONLY: 'Only Dr. Pae can do this.',
+    BEFORE_START: 'That time is before the online log started. It belongs on the paper log.',
+    FUTURE: 'The time is in the future.',
+    NO_DRUG: 'Choose a drug.', SAME_DRUG_TWICE: 'The same drug is listed twice.',
+    NEED_PATIENT: 'Fill in patient name, last name and patient #.',
+    NEED_DVM: 'Choose the veterinarian who ordered it.', NEED_GIVER: 'Choose who gave it.',
+    BAD_AMOUNT: 'Check the amounts.', BAD_DATA: 'Something was typed wrong. Check the numbers and dates.',
+    NEED_WITNESS: 'Wasted drug needs a second person’s PIN, or write why nobody was there.',
+    SAME_WITNESS: 'The witness must be someone else.',
+    WITNESS_WRONG_PIN: 'Witness: wrong PIN.: PIN incorrecto.', WITNESS_LOCKED: 'Witness: too many wrong PINs. Wait 15 minutes.',
     WITNESS_MUST_CHANGE_PIN: 'The witness still has the starting PIN and must clock in once first.', WITNESS_EMPLOYEE_NOT_FOUND: 'Witness not active.',
     WITNESS_OWNER_PIN_NOT_SET: 'Dr. Pae has no PIN yet.',
-    NEED_REASON: 'Write why the line is wrong. · Escriba por qué está mal.', NEED_NOTE: 'Write what happened. · Escriba qué pasó.',
+    NEED_REASON: 'Write why the line is wrong.', NEED_NOTE: 'Write what happened.',
     NEED_PARTY: 'Fill in the company, its DEA number and address (they are on the invoice).', NEED_LOT: 'Fill in the number of containers and the lot number.',
     ALREADY_VOIDED: 'That line was already cancelled.', CANT_VOID: 'That line can’t be cancelled.', NOT_YOURS: 'Only the person who wrote it, or Dr. Pae, can correct it.'
   };
@@ -55,12 +55,12 @@
   }
   const auth = () => ({ p_kiosk_key: key, p_employee_id: me.id, p_pin: me.pin, p_device: device });
   const netMsg = e => e.server ? 'Server error: ' + e.message
-    : 'NOT SAVED: no internet. Try Save again. If it stays down, write it on paper and enter it here later. · NO SE GUARDÓ: sin internet. Intente otra vez o anótelo en papel.';
+    : 'NOT SAVED: no internet. Try Save again. If it stays down, write it on paper and enter it here later.';
 
   function touch() { clearTimeout(timer); if (me) timer = setTimeout(lock, LOCK_MS); }
   for (const ev of ['pointerdown', 'keydown', 'input']) document.addEventListener(ev, touch, true);
-  function lock() { me = null; H = null; dirty = false; clearTimeout(timer); $('lock').classList.add('hidden'); $('who').textContent = 'Registro de medicamentos controlados'; names(); }
-  $('lock').onclick = () => { if (!dirty || confirm('Leave without saving? · ¿Salir sin guardar?')) lock(); };
+  function lock() { me = null; H = null; dirty = false; clearTimeout(timer); $('lock').classList.add('hidden'); $('who').textContent = 'Firestone Animal Hospital'; names(); }
+  $('lock').onclick = () => { if (!dirty || confirm('Leave without saving?')) lock(); };
   window.addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
 
   /* ---------- device setup, names, PIN ---------- */
@@ -80,19 +80,19 @@
     if (!key) return setup();
     V.innerHTML = '<p class="muted">Loading…</p>';
     let r; try { r = await rpc('kiosk_cs_names', { p_kiosk_key: key }); }
-    catch (e) { V.innerHTML = `<div class="cs-card"><p class="cs-err">${esc(e.server ? netMsg(e) : 'No internet. Write it on paper and enter it here later. · Sin internet: anótelo en papel.')}</p><button class="primary" id="again">Try again</button></div>`; $('again').onclick = names; return; }
+    catch (e) { V.innerHTML = `<div class="cs-card"><p class="cs-err">${esc(e.server ? netMsg(e) : 'No internet. Write it on paper and enter it here later.')}</p><button class="primary" id="again">Try again</button></div>`; $('again').onclick = names; return; }
     if (me) return;
     if (!r.ok) return setup(ERR[r.error]);
-    V.innerHTML = `<h1 class="k-h">Tap your name <span>· Toque su nombre</span></h1><div class="k-grid">${r.names.map((p, i) =>
+    V.innerHTML = `<h1 class="k-h">Tap your name</h1><div class="k-grid">${r.names.map((p, i) =>
       `<button class="k-name" data-i="${i}"><span class="k-av">${esc(p.name.replace(/,.*/, '').split(/\s+/).map(w => w[0]).slice(0, 2).join(''))}</span><span class="k-nm">${esc(p.name)}</span></button>`).join('')}</div>
       <p class="muted" style="margin-top:18px;font-size:14px">Only people allowed to handle controlled drugs are listed here.</p>`;
     V.querySelectorAll('.k-name').forEach(b => b.onclick = () => pinPad(r.names[+b.dataset.i]));
   }
   function pinPad(p) {
     let pin = '', busy = false;
-    V.innerHTML = `<div class="k-panel"><h2>${esc(p.name)}</h2><div class="muted">Enter your PIN · Ingrese su PIN</div><div class="k-pin" id="dots"></div><div class="cs-err" id="err"></div>
+    V.innerHTML = `<div class="k-panel"><h2>${esc(p.name)}</h2><div class="muted">Enter your PIN</div><div class="k-pin" id="dots"></div><div class="cs-err" id="err"></div>
       <div class="k-pad">${['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', 'OK'].map(k => `<button data-k="${k}" class="${k === 'OK' ? 'primary' : k === '⌫' ? 'k-del' : ''}">${k}</button>`).join('')}</div>
-      <p><button id="back">Cancel · Cancelar</button></p></div>`;
+      <p><button id="back">Cancel</button></p></div>`;
     const dots = () => { $('dots').innerHTML = Array.from({ length: Math.max(4, pin.length) }, (_, i) => `<span class="${i < pin.length ? 'on' : ''}"></span>`).join(''); };
     dots(); $('back').onclick = names;
     V.querySelectorAll('.k-pad button').forEach(b => b.onclick = async () => {
@@ -113,18 +113,18 @@
 
   /* ---------- home ---------- */
   const started = () => H.drugs.filter(d => d.balance != null);
-  const ask = () => !dirty || confirm('Leave without saving? · ¿Salir sin guardar?');
+  const ask = () => !dirty || confirm('Leave without saving?');
   function home() {
     dirty = false;
     const any = started().length;
-    V.innerHTML = `<button class="primary cs-big" id="use" ${any ? '' : 'disabled'}>＋ Log a use<small>Registrar uso</small></button>
+    V.innerHTML = `<button class="primary cs-big" id="use" ${any ? '' : 'disabled'}>＋ Log a use</button>
       <div class="cs-more">
-        <button data-k="received" ${any ? '' : 'disabled'}>Received<small>Recibido</small></button>
-        <button data-k="count" ${any ? '' : 'disabled'}>Count<small>Conteo</small></button>
-        <button data-k="wasted" ${any ? '' : 'disabled'}>Spill / broken<small>Derrame / roto</small></button>
+        <button data-k="received" ${any ? '' : 'disabled'}>Received</button>
+        <button data-k="count" ${any ? '' : 'disabled'}>Count</button>
+        <button data-k="wasted" ${any ? '' : 'disabled'}>Spill / broken</button>
         ${H.owner ? `<button data-k="adjust" ${any ? '' : 'disabled'}>Adjust balance<small>Dr. Pae only</small></button><button data-k="disposed" ${any ? '' : 'disabled'}>Disposal<small>Dr. Pae only</small></button>` : ''}
       </div>
-      <h2 class="cs-h">In the safe <span class="muted">· En la caja fuerte</span></h2>
+      <h2 class="cs-h">In the safe</h2>
       <div class="cs-drugs">${H.drugs.map((d, i) => `<button class="cs-drug" data-i="${i}"><span><b>${esc(d.name)}</b><small>${esc(d.schedule)} · ${esc(d.strength)}</small></span>
         <span class="cs-bal ${d.balance < 0 ? 'bad' : ''}">${d.balance == null ? `<small class="warn">${H.owner ? 'Enter starting balance' : 'Not started'}</small>` : `${n3(d.balance)} <small>${d.unit}</small>`}</span></button>`).join('')}</div>`;
     $('use').onclick = () => form('given');
@@ -133,8 +133,8 @@
   }
 
   /* ---------- entry form (all kinds) ---------- */
-  const TITLE = { given: ['Log a use', 'Registrar uso'], received: ['Received a delivery', 'Entrega recibida'], count: ['Count the safe', 'Contar la caja fuerte'],
-    wasted: ['Spill or broken vial', 'Derrame o frasco roto'], adjust: ['Adjust the balance', ''], disposed: ['Sent to reverse distributor', ''], start: ['Starting balance', ''] };
+  const TITLE = { given: 'Log a use', received: 'Received a delivery', count: 'Count the safe',
+    wasted: 'Spill or broken vial', adjust: 'Adjust the balance', disposed: 'Sent to reverse distributor', start: 'Starting balance' };
   const HINT = { count: 'Measure what is really in the safe (opened + sealed). The balance does not change; a difference goes to Dr. Pae.',
     adjust: 'Enter what is really in the safe and why. The difference is written as its own line.',
     start: 'Enter the last balance on this drug’s paper log, after counting that it matches. The paper log stops at this line; keep the paper pages.' };
@@ -156,38 +156,37 @@
     const isUse = kind === 'given', old = pre.old, id = uuid();   // one id per form: pressing Save twice can't double it
     let picked = (pre.drugs || []).slice(), changedTime = !!old;
     const [d0, t0] = old ? [TC.laDate(old.event_at), new Date(old.event_at).toLocaleTimeString('en-GB', { timeZone: TC.TZ, hour: '2-digit', minute: '2-digit' })] : localNow();
-    const list = kind === 'start' ? H.drugs.filter(d => d.balance == null) : started();
+    const list = kind === 'start' ? H.drugs.filter(d => d.balance == null) : H.drugs;
     const opt = (arr, sel) => arr.map(p => `<option value="${esc(p.id === null ? 'owner' : p.id)}" ${p.id === sel ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
     const w = old || {}, giver = old ? (old.given_by_id || null) : me.id;
-    V.innerHTML = `<div class="cs-card"><h2>${TITLE[kind][0]}${TITLE[kind][1] ? ` <span class="k-es" style="font-size:17px">· ${TITLE[kind][1]}</span>` : ''}</h2>
+    V.innerHTML = `<div class="cs-card"><h2>${TITLE[kind]}</h2>
       ${old ? `<div class="cs-warn">Replaces line ${old.line_no} (cancelled when you save). Reason: ${esc(pre.reason)}</div>` : ''}
       ${HINT[kind] ? `<p class="muted" style="margin:6px 0 0">${HINT[kind]}</p>` : ''}
       ${isUse ? `${!old && H.patients.length ? `<div class="cs-chips" id="recent">${H.patients.map((p, i) => `<button data-i="${i}">${esc(p.name)} ${esc(p.last)} · ${esc(p.no)}</button>`).join('')}</div>` : ''}
-        <div class="cs-f"><label>Patient name · Paciente<input id="pn" autocomplete="off" autocapitalize="words" value="${esc(w.patient_name)}"></label>
-        <label>Last name · Apellido<input id="pl" autocomplete="off" autocapitalize="words" value="${esc(w.client_last_name)}"></label>
-        <label class="wide">Patient # · Número<input id="pc" autocomplete="off" value="${esc(w.patient_no)}"></label></div>` : ''}
+        <div class="cs-f"><label>Patient name<input id="pn" autocomplete="off" autocapitalize="words" value="${esc(w.patient_name)}"></label>
+        <label>Last name<input id="pl" autocomplete="off" autocapitalize="words" value="${esc(w.client_last_name)}"></label>
+        <label class="wide">Patient #<input id="pc" autocomplete="off" value="${esc(w.patient_no)}"></label></div>` : ''}
       ${kind === 'received' || kind === 'disposed' ? `<div class="cs-f"><label class="wide">${kind === 'received' ? 'Supplier' : 'Reverse distributor'}<input id="py" value="${kind === 'received' ? 'Midwest Veterinary Supply' : ''}"></label>
         <label>Their DEA number<input id="pd" autocapitalize="characters" value="${kind === 'received' ? 'RM0178675' : ''}"></label><label>Invoice / form #<input id="pi"></label></div>
         <div style="margin-top:12px"><label>Their address (on the invoice)<input id="pa" value="${kind === 'received' ? esc(ls('csAddr', '')) : ''}"></label></div>` : ''}
-      <h3 class="cs-h" style="margin-top:20px">Drug <span class="muted">· Medicamento</span></h3>
-      <div class="cs-chips" id="chips">${list.map(d => `<button data-id="${d.id}">${esc(d.name.replace(/ \(.*/, ''))}</button>`).join('')}</div><div id="rows"></div>
-      ${isUse ? `<div class="cs-chips"><button id="th" class="${w.kind === 'takehome' ? 'on' : ''}">Take-home (sent home with the client)</button></div><div class="cs-warn ${w.kind === 'takehome' ? '' : 'hidden'}" id="thw">Take-home controlled drugs also need a prescription label and a CURES report within 7 days.</div>
-        <div class="cs-f two"><label>Ordered by (DVM)<select id="ob">${H.dvms.map(x => `<option ${x === w.ordered_by ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label>
-        <label>Given by · Administrado por<select id="gb">${opt(H.givers, giver)}</select></label></div>` : ''}
-      <div class="cs-f two hidden" id="wit"><label>Waste witness · Testigo<select id="ws"><option value="">Nobody was there</option>${opt(H.staff.filter(p => p.id !== me.id))}</select></label>
-        <label id="wpL" class="hidden">Witness PIN · PIN del testigo<input id="wp" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></label>
-        <label id="wnL">Why no witness? · ¿Por qué?<input id="wn"></label></div>
-      <div class="cs-f two"><label>Date · Fecha<input id="ed" type="date" value="${d0}"></label><label>Time · Hora<input id="et" type="time" value="${t0}"></label></div>
-      <div style="margin-top:12px"><label>${kind === 'adjust' || kind === 'wasted' ? 'What happened? (required)' : 'Note (optional) · Nota'}<input id="nt" value="${esc(w.note)}"></label></div>
-      <div class="cs-err" id="err"></div><div class="cs-acts"><button id="cx">Cancel</button><button class="primary" id="sv">Save · Guardar</button></div></div>`;
+      <h3 class="cs-h" style="margin-top:20px">Drug</h3>
+      <div class="cs-chips" id="chips">${list.map(d => `<button data-id="${d.id}" class="${d.balance == null && kind !== 'start' ? 'off' : ''}">${esc(d.name.replace(/ \(.*/, ''))}</button>`).join('')}</div><div id="rows"></div>
+      ${isUse ? `<div class="cs-f two"><label>Ordered by (DVM)<select id="ob">${H.dvms.map(x => `<option ${x === w.ordered_by ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label>
+        <label>Given by<select id="gb">${opt(H.givers, giver)}</select></label></div>` : ''}
+      <div class="cs-f two hidden" id="wit"><label>Waste witness<select id="ws"><option value="">Nobody was there</option>${opt(H.staff.filter(p => p.id !== me.id))}</select></label>
+        <label id="wpL" class="hidden">Witness PIN<input id="wp" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></label>
+        <label id="wnL">Why no witness?<input id="wn"></label></div>
+      <div class="cs-f two"><label>Date<input id="ed" type="date" value="${d0}"></label><label>Time<input id="et" type="time" value="${t0}"></label></div>
+      <div style="margin-top:12px"><label>${kind === 'adjust' || kind === 'wasted' ? 'What happened? (required)' : 'Note (optional)'}<input id="nt" value="${esc(w.note)}"></label></div>
+      <div class="cs-err" id="err"></div><div class="cs-acts"><button id="cx">Cancel</button><button class="primary" id="sv">Save</button></div></div>`;
     window.scrollTo(0, 0);
-    let take = w.kind === 'takehome'; const val = {};
+    const val = {};
     if (old) val[old.drug_id] = { a: n3(old.qty_given), w: +old.qty_wasted ? n3(old.qty_wasted) : '' };
     const field = (d, f, label, attrs = 'inputmode="decimal"') => `<label>${label}<input data-d="${d.id}" data-f="${f}" ${attrs} value="${esc((val[d.id] || {})[f])}" autocomplete="off"></label>`;
     function rows() {
       $('chips').querySelectorAll('button').forEach(b => b.classList.toggle('on', picked.includes(b.dataset.id)));
       $('rows').innerHTML = picked.map(pid => { const d = H.drugs.find(x => x.id === pid), u = d.unit;
-        const f = isUse ? `<div class="cs-f two">${field(d, 'a', `Given (${u}) · Dado`)}${take ? '' : field(d, 'w', `Wasted (${u}) · Desechado`)}</div>`
+        const f = isUse ? `<div class="cs-f two">${field(d, 'a', `Given (${u})`)}${field(d, 'w', `Wasted (${u})`)}</div>`
           : kind === 'received' ? `<div class="cs-f">${field(d, 'n', 'Containers', 'inputmode="numeric"')}${field(d, 'a', `Total ${u} received`)}${field(d, 'l', 'Lot #', '')}${field(d, 'x', 'Expires', 'type="date"')}</div>`
           : kind === 'disposed' ? `<div class="cs-f two">${field(d, 'n', 'Containers', 'inputmode="numeric"')}${field(d, 'a', `Total ${u} sent`)}</div>`
           : `<div class="cs-f two">${field(d, 'a', kind === 'wasted' ? `Lost (${u})` : `In the safe now (${u})`)}</div>`;
@@ -200,7 +199,7 @@
     function after() {
       let waste = kind === 'wasted';
       for (const pid of picked) {
-        const d = H.drugs.find(x => x.id === pid), v = val[pid] || {}, a = num(v.a), ww = take ? 0 : num(v.w) || 0;
+        const d = H.drugs.find(x => x.id === pid), v = val[pid] || {}, a = num(v.a), ww = num(v.w) || 0;
         if (isUse && ww > 0) waste = true;
         const base = (d.balance || 0) - (old && old.drug_id === pid ? +old.delta : 0);
         const el = V.querySelector(`[data-after="${pid}"]`);
@@ -213,12 +212,13 @@
     }
     $('chips').querySelectorAll('button').forEach(b => b.onclick = () => {
       if (old) return;   // a replacement is for that one drug
-      const x = b.dataset.id; dirty = true; picked = picked.includes(x) ? picked.filter(y => y !== x) : picked.concat(x); rows();
+      const x = b.dataset.id, dr = H.drugs.find(d => d.id === x);
+      if (dr.balance == null && kind !== 'start') { $('err').textContent = `${dr.name}: ${ERR.NOT_STARTED}`; return; }
+      $('err').textContent = ''; dirty = true; picked = picked.includes(x) ? picked.filter(y => y !== x) : picked.concat(x); rows();
       const i = V.querySelector(`input[data-d="${x}"]`); if (i) i.focus();
     });
     if (isUse) {
       const rc = $('recent'); if (rc) rc.querySelectorAll('button').forEach(b => b.onclick = () => { const p = H.patients[+b.dataset.i]; $('pn').value = p.name; $('pl').value = p.last; $('pc').value = p.no; dirty = true; });
-      $('th').onclick = () => { take = !take; $('th').classList.toggle('on', take); $('thw').classList.toggle('hidden', !take); rows(); };
     }
     $('ws').onchange = () => { $('wpL').classList.toggle('hidden', !$('ws').value); $('wnL').classList.toggle('hidden', !!$('ws').value); };
     for (const i of ['ed', 'et']) $(i).onchange = () => { changedTime = true; };
@@ -230,16 +230,16 @@
       if (busy) return; const E = m => { $('err').textContent = m; };
       E('');
       if (!picked.length) return E(ERR.NO_DRUG);
-      const k = isUse && take ? 'takehome' : kind, ln = [];
+      const ln = [];
       for (const pid of picked) {
-        const v = val[pid] || {}, a = num(v.a), ww = take ? null : num(v.w), c = num(v.n);
+        const v = val[pid] || {}, a = num(v.a), ww = num(v.w), c = num(v.n);
         if (a == null || isNaN(a) || (ww != null && isNaN(ww)) || (c != null && !Number.isInteger(c))) return E(ERR.BAD_AMOUNT);
         const o = { drug_id: pid };
         if (isUse) { o.given = a; if (ww) o.wasted = ww; } else if (kind === 'wasted') o.wasted = a;
         else if (kind === 'received' || kind === 'disposed') { o.in = a; if (c) o.containers = c; if (v.l) o.lot = v.l; if (v.x) o.expires = v.x; } else o.counted = a;
         ln.push(o);
       }
-      const p = { kind: k, lines: ln, note: $('nt').value };
+      const p = { kind, lines: ln, note: $('nt').value };
       if (changedTime) { p.event_at = toISO($('ed').value, $('et').value); if (!p.event_at) return E(ERR.BAD_DATA); }
       if (isUse) Object.assign(p, { patient_name: $('pn').value, client_last_name: $('pl').value, patient_no: $('pc').value, ordered_by: $('ob').value, given_by_id: $('gb').value === 'owner' ? null : $('gb').value });
       if ($('py')) Object.assign(p, { party: $('py').value, party_dea: $('pd').value, party_address: $('pa').value, invoice_no: $('pi').value });
@@ -259,8 +259,8 @@
   }
   async function saved(list) {
     dirty = false;
-    V.innerHTML = `<div class="k-panel"><div class="k-check">✓</div><h2>Saved · Guardado</h2><ul class="cs-saved">${list.map(s => `<li><b>${esc(s.drug)}</b><br>${KIND[s.kind]} · line ${s.line} · balance <b>${n3(s.balance)} ${s.unit}</b>${s.diff ? `<br><span class="bad">Count is off by ${n3(s.diff)} ${s.unit}. Tell Dr. Pae today.</span>` : ''}</li>`).join('')}</ul>
-      <button class="primary" id="ok" style="color:#fff">Done</button> <button id="out">Lock · Salir</button></div>`;
+    V.innerHTML = `<div class="k-panel"><div class="k-check">✓</div><h2>Saved</h2><ul class="cs-saved">${list.map(s => `<li><b>${esc(s.drug)}</b><br>${KIND[s.kind]} · line ${s.line} · balance <b>${n3(s.balance)} ${s.unit}</b>${s.diff ? `<br><span class="bad">Count is off by ${n3(s.diff)} ${s.unit}. Tell Dr. Pae today.</span>` : ''}</li>`).join('')}</ul>
+      <button class="primary" id="ok" style="color:#fff">Done</button> <button id="out">Lock</button></div>`;
     $('ok').disabled = true; $('out').onclick = lock;
     const er = await load(); if (!me || !$('ok')) return;
     $('ok').disabled = false; $('ok').onclick = er ? lock : home;
@@ -298,7 +298,7 @@
   function correct(d, l) {
     const use = ['given', 'takehome'].includes(l.kind), id = uuid();
     V.innerHTML = `<div class="cs-card"><h2>Correct line ${l.line_no}</h2><div class="cs-ent" style="margin:10px 0"><span></span><div>${describe(l)}</div><div class="amt">${n3(l.delta)} ${d.unit}</div></div>
-      <p class="muted">Nothing is erased. The old line stays, crossed out, with your reason.</p><label>Why is it wrong? · ¿Por qué está mal?<input id="rs" placeholder="e.g. typed 0.5 instead of 0.3"></label>
+      <p class="muted">Nothing is erased. The old line stays, crossed out, with your reason.</p><label>Why is it wrong?<input id="rs" placeholder="e.g. typed 0.5 instead of 0.3"></label>
       <div class="cs-err" id="err"></div><div class="cs-acts" style="flex-wrap:wrap"><button id="bk">Back</button><button id="cn">Only cancel the line</button>${use ? '<button class="primary" id="fx">Enter it again correctly</button>' : ''}</div></div>`;
     const ok = () => { const r = $('rs').value.trim(); if (r.length < 5) { $('err').textContent = ERR.NEED_REASON; return null; } return r; };
     $('bk').onclick = () => lines(d);

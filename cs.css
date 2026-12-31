@@ -22,6 +22,7 @@
 .cs-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .cs-chips button{padding:8px 14px;font-size:15px;border-radius:99px}
 .cs-chips button.on{background:var(--acc-soft);border-color:var(--acc);color:var(--acc);font-weight:600}
+.cs-chips button.off{color:var(--mute);border-style:dashed}
 .cs-line{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
 .cs-line-h{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
 .cs-line-h button{border:0;background:none;color:var(--bad);padding:4px 8px;font-size:14px}
