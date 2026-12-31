@@ -55,18 +55,19 @@
     return out;
   }
   const dt = t => `${TC.laDate(t).replace(/^(\d+)-(\d+)-(\d+)$/, '$2/$3/$1')} ${TC.laTime12(t)}`;
-  const late = l => !['void', 'start'].includes(l.kind) && new Date(l.created_at) - new Date(l.event_at) > 3600e3;
+  const day = t => dt(t).split(' ')[0];
+  const late = l => !['void', 'start'].includes(l.kind) && TC.laDate(l.created_at) !== TC.laDate(l.event_at);
   function cells(l) {
     const u = ['given', 'takehome'].includes(l.kind), c = l.containers ? `${l.containers} container${l.containers > 1 ? 's' : ''}` : '';
     const what = u ? l.patient_name : { start: 'START (from paper log)', received: 'RECEIVED ' + c, wasted: 'WASTED (spill / broken)', count: 'COUNT', adjust: 'ADJUSTED to count', disposed: 'TO REVERSE DISTRIBUTOR ' + c, void: `CANCELS line ${l.voidsLine}` }[l.kind];
     const note = [l.voidedBy && `CANCELLED, see line ${l.voidedBy}`, l.kind === 'takehome' && 'TH (take-home)', l.lot && `Lot ${l.lot}${l.expires ? ' exp ' + l.expires : ''}`,
       l.party && `${l.party} (DEA ${l.party_dea}), ${l.party_address}`, l.invoice_no && `Inv ${l.invoice_no}`, l.witness && `Waste witness: ${l.witness}`, l.kind === 'count' && `Counted ${n3(l.counted)}`,
       l.note, late(l) && `Entered ${dt(l.created_at)}`].filter(Boolean).join(' · ');
-    return [l.line_no, dt(l.kind === 'void' ? l.created_at : l.event_at), what, l.client_last_name, l.patient_no,
+    return [l.line_no, day(l.kind === 'void' ? l.created_at : l.event_at), what, l.client_last_name, l.patient_no,
       l.kind === 'received' ? n3(l.qty_in) : ['adjust', 'void', 'start'].includes(l.kind) && +l.delta > 0 ? n3(l.delta) : '',
       l.qty_given != null ? n3(l.qty_given) : ['adjust', 'void', 'disposed'].includes(l.kind) && +l.delta < 0 ? n3(-l.delta) : '', n3(l.qty_wasted), n3(l.balance_after), l.ordered_by, l.given_by, l.recorded_by, note];
   }
-  const HEAD = ['#', 'Date / time', 'Patient name', 'Client last name', 'Patient #', 'In (+)', 'Given / out (−)', 'Wasted (−)', 'Balance', 'Ordered by', 'Given by', 'Recorded by', 'Note'];
+  const HEAD = ['#', 'Date', 'Patient name', 'Client last name', 'Patient #', 'In (+)', 'Given / out (−)', 'Wasted (−)', 'Balance', 'Ordered by', 'Given by', 'Recorded by', 'Note'];
   const NUM = [5, 6, 7, 8];
   const html = list => '<table class="a-cs"><thead><tr>' + HEAD.map((h, i) => `<th class="${NUM.includes(i) ? 'num' : ''}">${h}</th>`).join('') + '</tr></thead><tbody>' +
     list.map(l => '<tr>' + cells(l).map((c, i) => `<td class="${NUM.includes(i) ? 'num' : ''} ${l.voidedBy && i > 1 && i < 8 ? 'v' : ''}">${esc(c == null ? '' : c)}</td>`).join('') + '</tr>').join('') + '</tbody></table>';

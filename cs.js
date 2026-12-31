@@ -21,8 +21,8 @@
     NOT_STARTED: 'This drug has no starting balance yet. Dr. Pae must enter it first.',
     ALREADY_STARTED: 'This drug already has a starting balance.',
     OWNER_ONLY: 'Only Dr. Pae can do this.',
-    BEFORE_START: 'That time is before the online log started. It belongs on the paper log.',
-    FUTURE: 'The time is in the future.',
+    BEFORE_START: 'That date is before the online log started. It belongs on the paper log.',
+    FUTURE: 'The date is in the future.',
     NO_DRUG: 'Choose a drug.', SAME_DRUG_TWICE: 'The same drug is listed twice.',
     NEED_PATIENT: 'Fill in patient name, last name and patient #.',
     NEED_DVM: 'Choose the veterinarian who ordered it.', NEED_GIVER: 'Choose who gave it.',
@@ -138,8 +138,6 @@
   const HINT = { count: 'Measure what is really in the safe (opened + sealed). The balance does not change; a difference goes to Dr. Pae.',
     adjust: 'Enter what is really in the safe and why. The difference is written as its own line.',
     start: 'Enter the last balance on this drug’s paper log, after counting that it matches. The paper log stops at this line; keep the paper pages.' };
-  const localNow = () => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: TC.TZ, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date()).map(x => [x.type, x.value]));
-    return [`${p.year}-${p.month}-${p.day}`, `${p.hour}:${p.minute}`]; };
   // hospital (Pacific) wall time -> exact time, whatever timezone this device is in
   function toISO(d, t) {
     const want = Date.parse(`${d}T${t}:00Z`); if (isNaN(want)) return null;
@@ -154,8 +152,8 @@
   // pre: { drugs: [ids], patient, old (line being replaced), reason }
   function form(kind, pre = {}) {
     const isUse = kind === 'given', old = pre.old, id = uuid();   // one id per form: pressing Save twice can't double it
-    let picked = (pre.drugs || []).slice(), changedTime = !!old;
-    const [d0, t0] = old ? [TC.laDate(old.event_at), new Date(old.event_at).toLocaleTimeString('en-GB', { timeZone: TC.TZ, hour: '2-digit', minute: '2-digit' })] : localNow();
+    let picked = (pre.drugs || []).slice();
+    const d0 = TC.laDate(old ? old.event_at : new Date());
     const list = kind === 'start' ? H.drugs.filter(d => d.balance == null) : H.drugs;
     const opt = (arr, sel) => arr.map(p => `<option value="${esc(p.id === null ? 'owner' : p.id)}" ${p.id === sel ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
     const w = old || {}, giver = old ? (old.given_by_id || null) : me.id;
@@ -176,8 +174,7 @@
       <div class="cs-f two hidden" id="wit"><label>Waste witness<select id="ws"><option value="">Nobody was there</option>${opt(H.staff.filter(p => p.id !== me.id))}</select></label>
         <label id="wpL" class="hidden">Witness PIN<input id="wp" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></label>
         <label id="wnL">Why no witness?<input id="wn"></label></div>
-      <div class="cs-f two"><label>Date<input id="ed" type="date" value="${d0}"></label><label>Time<input id="et" type="time" value="${t0}"></label></div>
-      <div style="margin-top:12px"><label>${kind === 'adjust' || kind === 'wasted' ? 'What happened? (required)' : 'Note (optional)'}<input id="nt" value="${esc(w.note)}"></label></div>
+      <div class="cs-f two"><label>Date<input id="ed" type="date" value="${d0}"></label><label>${kind === 'adjust' || kind === 'wasted' ? 'What happened? (required)' : 'Note (optional)'}<input id="nt" value="${esc(w.note)}"></label></div>
       <div class="cs-err" id="err"></div><div class="cs-acts"><button id="cx">Cancel</button><button class="primary" id="sv">Save</button></div></div>`;
     window.scrollTo(0, 0);
     const val = {};
@@ -221,7 +218,6 @@
       const rc = $('recent'); if (rc) rc.querySelectorAll('button').forEach(b => b.onclick = () => { const p = H.patients[+b.dataset.i]; $('pn').value = p.name; $('pl').value = p.last; $('pc').value = p.no; dirty = true; });
     }
     $('ws').onchange = () => { $('wpL').classList.toggle('hidden', !$('ws').value); $('wnL').classList.toggle('hidden', !!$('ws').value); };
-    for (const i of ['ed', 'et']) $(i).onchange = () => { changedTime = true; };
     V.querySelectorAll('.cs-card > .cs-f input, .cs-card > div > label input').forEach(i => i.addEventListener('input', () => { dirty = true; }));
     rows();
     $('cx').onclick = () => { if (ask()) home(); };
@@ -240,7 +236,7 @@
         ln.push(o);
       }
       const p = { kind, lines: ln, note: $('nt').value };
-      if (changedTime) { p.event_at = toISO($('ed').value, $('et').value); if (!p.event_at) return E(ERR.BAD_DATA); }
+      if ($('ed').value !== TC.laDate(new Date())) { p.event_at = toISO($('ed').value, '12:00'); if (!p.event_at) return E(ERR.BAD_DATA); }
       if (isUse) Object.assign(p, { patient_name: $('pn').value, client_last_name: $('pl').value, patient_no: $('pc').value, ordered_by: $('ob').value, given_by_id: $('gb').value === 'owner' ? null : $('gb').value });
       if ($('py')) Object.assign(p, { party: $('py').value, party_dea: $('pd').value, party_address: $('pa').value, invoice_no: $('pi').value });
       if (after()) { if ($('ws').value) Object.assign(p, { witness: $('ws').value, witness_pin: $('wp').value }); else p.no_witness_note = $('wn').value; }
@@ -267,10 +263,10 @@
   }
 
   /* ---------- one drug's log ---------- */
-  const when = l => `${TC.laDate(l.event_at).slice(5).replace('-', '/')} ${TC.laTime12(l.event_at)}`;
-  const late = l => !['void', 'start'].includes(l.kind) && new Date(l.created_at) - new Date(l.event_at) > 3600e3;
+  const when = l => TC.laDate(l.event_at).slice(5).replace('-', '/');
+  const late = l => !['void', 'start'].includes(l.kind) && TC.laDate(l.created_at) !== TC.laDate(l.event_at);
   function describe(l) {
-    const by = `Recorded by ${esc(l.recorded_by)}${late(l) ? ` · entered ${TC.laDate(l.created_at).slice(5).replace('-', '/')} ${TC.laTime12(l.created_at)}` : ''}`;
+    const by = `Recorded by ${esc(l.recorded_by)}${late(l) ? ` · entered ${TC.laDate(l.created_at).slice(5).replace('-', '/')}` : ''}`;
     const head = ['given', 'takehome'].includes(l.kind) ? `${esc(l.patient_name)} ${esc(l.client_last_name)} · #${esc(l.patient_no)}${l.kind === 'takehome' ? ' · TAKE-HOME' : ''}`
       : l.kind === 'void' ? `Cancels line ${l.voids_line}` : l.kind === 'received' ? `Received ${l.containers} · Lot ${esc(l.lot)}` : KIND[l.kind];
     const sub = [l.given_by && `Given by ${esc(l.given_by)}, ordered by ${esc(l.ordered_by)}`, +l.qty_wasted > 0 && `Wasted ${n3(l.qty_wasted)}${l.witness ? `, witness ${esc(l.witness)}` : ''}`,

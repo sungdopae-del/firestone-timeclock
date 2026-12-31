@@ -45,7 +45,7 @@ create table if not exists public.cs_log (
   line_no          int not null,
   client_id        uuid not null,          -- one per Save press, so a retry never doubles a line
   kind             text not null check (kind in ('start','received','given','takehome','wasted','count','adjust','disposed','void')),
-  event_at         timestamptz not null,   -- when it happened
+  event_at         timestamptz not null,   -- when it happened (the screen asks for the date only; an earlier day is saved as noon)
   created_at       timestamptz not null default now(), -- when it was entered (server clock)
   patient_name     text,
   client_last_name text,
@@ -303,7 +303,7 @@ begin
     if k = 'start' then
       if v_start is not null then return jsonb_build_object('ok', false, 'error', 'ALREADY_STARTED'); end if;
     elsif v_start is null then return jsonb_build_object('ok', false, 'error', 'NOT_STARTED');
-    elsif v_at < date_trunc('minute', v_start) then return jsonb_build_object('ok', false, 'error', 'BEFORE_START');
+    elsif (v_at at time zone 'America/Los_Angeles')::date < (v_start at time zone 'America/Los_Angeles')::date then return jsonb_build_object('ok', false, 'error', 'BEFORE_START');
     end if;
   end loop;
 
