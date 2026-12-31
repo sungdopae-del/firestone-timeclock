@@ -187,6 +187,8 @@ dialog input,dialog select,dialog textarea{width:100%}
 .k-cashbtn{width:100%;display:flex;align-items:center;gap:16px;text-align:left;padding:16px 20px;border-radius:18px;box-shadow:var(--shadow)}
 .k-cashbtn small{display:block;color:var(--mute);font-size:14px;font-weight:400}
 .k-cash-ic{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;background:var(--ok-soft);color:var(--ok);font-size:24px;font-weight:700;flex:none}
+a.k-cashbtn{box-sizing:border-box;border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none}
+.k-csbar{margin-top:10px}.k-csbar .k-cash-ic{background:var(--soft);color:var(--acc);font-size:20px}
 .k-cash-hint{margin-left:auto;font-size:14px;font-weight:600;padding:5px 12px;border-radius:99px;background:var(--soft);color:var(--mute)}
 .k-cash-hint.need{background:var(--warn-soft);color:var(--warn)}
 .k-cash-hint.ok{background:var(--ok-soft);color:var(--ok)}
