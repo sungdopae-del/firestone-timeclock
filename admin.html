@@ -14,6 +14,7 @@
 <meta name="theme-color" content="#243447">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="esign.css">
+<link rel="stylesheet" href="cs.css">
 </head>
 <body>
 <header class="a-bar"><div class="a-bar-in">
@@ -38,6 +39,7 @@
         <button data-t="tDocs">Documents</button>
         <button data-t="tReview">Sign-off</button>
         <button data-t="tCash">Cash drawer</button>
+        <button data-t="tCs">Controlled drugs</button>
         <button data-t="tExport">Export</button>
         <button data-t="tSettings">Settings &amp; log</button>
     </nav>
@@ -178,6 +180,43 @@
       </div>
     </section>
 
+    <!-- Controlled drug log (admin-cs.js) -->
+    <section id="tCs" class="hidden">
+      <div class="card">
+        <div class="row" style="justify-content:space-between"><h3 style="margin:0">In the safe</h3><a class="k-docs" href="cs.html">Open the log to add entries</a></div>
+        <div id="csdBal" style="margin-top:10px"></div>
+      </div>
+      <div class="card">
+        <div class="row a-tools">
+          <label>Drug <select id="csdDrug"></select></label>
+          <label>From <input type="date" id="csdFrom"></label>
+          <label>To <input type="date" id="csdTo"></label>
+          <button class="primary" id="csdLoad">Load</button>
+          <button id="csdPrint">Print / Save PDF</button>
+          <button id="csdCsv">Download CSV</button>
+        </div>
+        <p class="muted a-note">Print each month and file it in the controlled substance binder with the invoices. Keep at least 3 years. Lines can't be edited or deleted; a correction is a new line with a reason.</p>
+        <div id="csdTable"></div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">Who can use the log</h3>
+        <p class="muted a-note" style="margin-top:0">Dr. Pae always can, with the same PIN as the cash drawer. Turn on only DVMs, RVTs, and assistants whose VACSP permit you have seen.</p>
+        <div id="csdStaff"></div>
+        <label class="muted" style="display:block;margin-top:14px;font-size:14px">Veterinarians for “Ordered by” (one per line)<textarea id="csdDvms" rows="2" style="width:100%"></textarea></label>
+        <button id="csdDvmSave" style="margin-top:8px">Save veterinarians</button>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">Add a drug</h3>
+        <p class="muted a-note" style="margin-top:0">A different strength is a different drug. Check the spelling: it can't be changed after adding.</p>
+        <div class="a-cash-set">
+          <label>Name<input id="cnName" placeholder="Diazepam"></label><label>Strength<input id="cnStr" placeholder="5 mg/mL"></label>
+          <label>Schedule<select id="cnSch"><option>C-III</option><option selected>C-IV</option><option>C-V</option><option>C-II</option></select></label>
+          <label>Container<input id="cnCon" placeholder="10 mL vial"></label><label>Counted in<select id="cnUnit"><option>mL</option><option>tablets</option></select></label>
+        </div>
+        <button class="primary" id="csdAdd" style="margin-top:10px">Add drug</button>
+      </div>
+    </section>
+
     <!-- Settings -->
     <section id="tSettings" class="hidden">
       <div class="card">
@@ -281,6 +320,7 @@
 <script src="vendor/jszip.min.js"></script>
 <script src="admin-docs.js"></script>
 <script src="admin-cash.js"></script>
+<script src="admin-cs.js"></script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body>
 </html>

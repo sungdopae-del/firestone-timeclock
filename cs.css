@@ -1,0 +1,51 @@
+/* Controlled drug log (cs.html) and its admin tab */
+.cs-main{max-width:900px;user-select:text;-webkit-user-select:text}
+.cs-topbtns{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.cs-big{display:block;width:100%;padding:22px;font-size:24px;border-radius:18px;margin-bottom:14px}
+.cs-big small,.cs-more small{display:block;font-size:14px;font-weight:500;opacity:.85}
+.cs-more{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 22px}
+.cs-more button{flex:1 1 150px;padding:12px;font-weight:600}
+.cs-h{font-size:20px;margin:8px 0 10px}
+.cs-drugs{display:grid;gap:10px}
+.cs-drug{display:flex;justify-content:space-between;align-items:center;gap:14px;text-align:left;padding:14px 18px;border-radius:14px;width:100%}
+.cs-drug b{font-size:18px}
+.cs-drug small{display:block;color:var(--mute);font-size:14px}
+.cs-drug small.warn{color:var(--warn)}
+.cs-bal{text-align:right;font-size:22px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cs-bal small{font-size:13px;font-weight:500}
+.cs-card{background:var(--card);border-radius:18px;padding:22px;box-shadow:var(--shadow);margin-bottom:14px}
+.cs-card h2{margin:0 0 4px;font-size:26px}
+.cs-f{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px;align-items:end}
+.cs-f.two{grid-template-columns:repeat(2,1fr)}
+.cs-main label{display:flex;flex-direction:column;gap:5px;font-size:14px;font-weight:600;color:var(--mute);min-width:0}
+.cs-main label input,.cs-main label select,.cs-main label textarea{font-size:18px;font-weight:500;padding:12px;width:100%;min-width:0}
+.cs-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.cs-chips button{padding:8px 14px;font-size:15px;border-radius:99px}
+.cs-chips button.on{background:var(--acc-soft);border-color:var(--acc);color:var(--acc);font-weight:600}
+.cs-line{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+.cs-line-h{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.cs-line-h button{border:0;background:none;color:var(--bad);padding:4px 8px;font-size:14px}
+.cs-after{font-size:14px;color:var(--mute);margin-top:6px}
+.cs-err{color:var(--bad);font-weight:600;min-height:24px;margin:10px 0}
+.cs-acts{display:flex;gap:12px}
+.cs-acts button{flex:1;padding:16px;font-size:18px}
+.cs-acts .primary{flex:2}
+.cs-warn{background:var(--warn-soft);color:var(--warn);border-radius:12px;padding:12px 14px;font-size:15px;margin-top:12px}
+.cs-ent{padding:12px 4px;border-top:1px solid var(--line);display:grid;grid-template-columns:46px 1fr auto;gap:10px;font-size:15px}
+.cs-ent:first-child{border-top:0}
+.cs-ent .no{color:var(--mute);font-variant-numeric:tabular-nums}
+.cs-ent.voided .what{text-decoration:line-through;color:var(--mute)}
+.cs-ent small{color:var(--mute);display:block}
+.cs-ent .amt{text-align:right;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cs-ent button{padding:5px 10px;font-size:13px;margin-top:6px}
+.cs-saved{list-style:none;padding:0;margin:14px 0;font-size:18px}
+.cs-saved li{padding:6px 0}
+@media (max-width:640px){
+  .k-top{padding:12px 16px}.k-top .k-logo{display:none}
+  .cs-main{padding:16px}
+  .cs-f{grid-template-columns:1fr 1fr}.cs-f .wide{grid-column:1/-1}
+  .cs-card{padding:16px}
+}
+/* admin */
+.a-cs td.v{text-decoration:line-through;color:var(--mute)}
+.a-cs td{font-size:14px}
